@@ -21,5 +21,5 @@ Read `docs/SPEC.md` first. `packages/shared/src/index.ts` is the contract betwee
 
 ## Commands
 - `npm test` unit tests, `npm run bdd` behaviour tests, `npm run e2e` browser tests, `npm run eval` real-model evaluation
-- `npm run typecheck`, `npm run lint`
+- `npm run typecheck`
 - `docker compose up --build` runs everything

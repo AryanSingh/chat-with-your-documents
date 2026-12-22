@@ -30,7 +30,7 @@ Browser ── Next.js (pages, /api proxy) ── Express API ── Postgres + 
 1. Find passages by meaning (vectors) and by exact words (full text), and merge the two rankings. A hit on part of a table brings the whole table. Small libraries skip this and are sent whole.
 2. The model replies with claims, each with quotes from the passages.
 3. Code checks that every quote is really in the passage and that every number in the claim is in its quotes. A claim that fails is withheld.
-4. A second model call sees only the claim and its evidence, and rejects claims the evidence does not prove.
+4. A second model call sees only the claim, its quotes and the text around them, and rejects claims the evidence does not prove.
 5. Before saving, a transaction checks that every cited document is still the current version.
 
 The browser never receives text that failed a check. It is told how many statements were left out.
@@ -63,7 +63,7 @@ The browser never receives text that failed a check. It is told how many stateme
 - **Sharing and teams.** Every sharing feature is a new way to leak, and nobody asked for one.
 - **Email verification and password reset.** Needed before a public launch, but they need a mail provider.
 - **Version history.** Users asked for the old version to stop answering, so its text is purged.
-- **More than one API process.** Rate limits are in memory, and uploads are processed one at a time.
+- **More than one API process.** Rate limits are in memory. Uploads are processed one at a time, with people taking turns, so a very long document can hold up others for a minute or two.
 
 ## Biggest risks
 
