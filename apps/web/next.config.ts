@@ -19,6 +19,8 @@ const config: NextConfig = {
   transpilePackages: ['@app/shared'],
   poweredByHeader: false,
   devIndicators: false,
+  // Stops `next dev` writing an AGENTS.md into the app; the repo keeps its own rules.
+  agentRules: false,
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
