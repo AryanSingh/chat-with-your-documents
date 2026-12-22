@@ -10,4 +10,5 @@ cpSync(join(web, 'public'), join(built, 'public'), { recursive: true });
 
 // Shells set HOSTNAME to the machine name, which Next would bind to.
 process.env.HOSTNAME = process.env.HOST ?? '0.0.0.0';
+await import('./client-address.mjs');
 await import(join(built, 'server.js'));

@@ -39,6 +39,7 @@ services:
     build: { context: ., dockerfile: Dockerfile.web }
     environment:
       API_URL: http://api:4000
+      TRUST_PROXY: ${TRUST_PROXY:-false}
     ports: ["${WEB_PORT:-3000}:3000"]
     depends_on:
       api: { condition: service_healthy }
