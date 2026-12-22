@@ -102,10 +102,11 @@ Two sets of real public documents (annual reports, budgets, a lease, contracts, 
 Set 2 is the fair number: nothing was changed in response to it. Set 1 was run, studied and fixed against, so it only shows progress.
 
 - The script scored set 2 as 17 correct and 1 wrong. I corrected one by hand: it did not accept "80 tonnes" for the key "80" and "tonne".
-- On set 1, one of the two is a sum the app will not do, and the other gives the rule without working out the result. The three answers to unanswerable questions said that the document does not give the figure. The app cannot know that from an extract, so such statements are now rejected.
+- On set 1, one of the two is a subtraction the app will not do, and the other gives the rule without working out the result. The three answers to unanswerable questions said that the document does not give the figure. The app cannot know that from an extract, so such statements are now rejected.
 - Four of the five misses in set 2 are table questions. That is where I would work next.
 - 53 answerable questions is a small sample. Zero wrong answers here does not mean zero in general.
-- After the set 2 run I made file reading faster. The extracted text is identical on all 18 test documents; search vectors differ very slightly (median similarity 0.998). I did not run set 2 again.
+- After the set 2 run I made file reading faster. The extracted text is identical on all 18 test documents. Search vectors differ very slightly (median similarity 0.998 on the one document I compared). I did not run set 2 again.
+- Questions, document sources and every answer are in [`apps/api/eval/held-out`](apps/api/eval/held-out).
 
 A 615-page PDF takes about a minute and a half to become searchable on an 8-core server, and longer on a laptop.
 
