@@ -17,11 +17,12 @@ const Completion = z.object({
 
 /** Works with any server that speaks the OpenAI chat-completions format. */
 export function openAiCompatible(config: NonNullable<Config['llm']>): ChatModel {
-  // Not every server supports strict schemas; drop to plain JSON mode the first time one refuses.
-  let strictSchema = true;
+  // Not every server supports strict schemas. We switch to plain JSON mode for good only once it
+  // has worked where a schema was refused: a 400 can also mean that this one request was bad.
+  let schemasRefused = false;
 
-  async function send(request: ModelRequest<unknown>, correction?: string): Promise<string> {
-    const responseFormat = strictSchema
+  async function send(request: ModelRequest<unknown>, correction?: string, plainJson = schemasRefused): Promise<string> {
+    const responseFormat = !plainJson
       ? { type: 'json_schema', json_schema: { name: request.task, strict: true, schema: z.toJSONSchema(request.schema) } }
       : { type: 'json_object' };
     const body = JSON.stringify({
@@ -41,13 +42,11 @@ export function openAiCompatible(config: NonNullable<Config['llm']>): ChatModel 
         signal: AbortSignal.timeout(config.timeoutMs),
       });
       if (response.ok) {
+        schemasRefused = plainJson;
         return Completion.parse(await response.json()).choices[0]!.message.content ?? '';
       }
       await response.body?.cancel();
-      if (response.status === 400 && strictSchema) {
-        strictSchema = false;
-        return send(request, correction);
-      }
+      if (response.status === 400 && !plainJson) return send(request, correction, true);
       if (attempt < 2 && (response.status === 429 || response.status >= 500)) {
         await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
         continue;

@@ -37,6 +37,13 @@ describe('openAiCompatible', () => {
     await model.complete(request);
     expect(seen.map((s) => s.response_format.type)).toEqual(['json_schema', 'json_object', 'json_object']);
   });
+  it('keeps using schemas when the request itself was the problem', async () => {
+    // Claude refuses json_object, so remembering the wrong mode would break every later question.
+    const { model, seen } = await serve([{ status: 400 }, { status: 400 }, { content: '{"question":"b"}' }]);
+    await expect(model.complete(request)).rejects.toBeInstanceOf(ModelUnavailable);
+    expect(await model.complete(request)).toEqual({ question: 'b' });
+    expect(seen.map((s) => s.response_format.type)).toEqual(['json_schema', 'json_object', 'json_schema']);
+  });
   it('asks once more after a malformed reply, then gives up', async () => {
     const { model, seen } = await serve([{ content: 'Sure! Here you go' }, { content: '{"wrong":1}' }]);
     await expect(model.complete(request)).rejects.toBeInstanceOf(ModelUnavailable);
