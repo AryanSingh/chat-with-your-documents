@@ -41,6 +41,18 @@ export function verifyClaim(
   const evidence: VerifiedEvidence[] = [];
   const quoted: string[] = [];
   const names: string[] = [];
+  const cite = (source: Source, hit: Located) => {
+    const touched = source.lines.filter((l) => l.start < hit.end && l.end > hit.start);
+    const copied = hit.cells ?? source.content.slice(hit.start, hit.end);
+    evidence.push({
+      alias: source.alias,
+      quote: copied,
+      context: [source.before, source.content, source.after].filter(Boolean).join('\n'),
+      highlights: touched.flatMap((l) => (l.bbox ? [{ page: l.page, bbox: l.bbox }] : [])),
+    });
+    quoted.push(copied, source.heading ?? '');
+    names.push(source.documentName);
+  };
   for (const { source: alias, quote } of claim.evidence) {
     const source = sources.get(alias);
     if (!source) return null;
@@ -48,26 +60,41 @@ export function verifyClaim(
     // One bad quote sinks the whole claim: we cannot tell which part it was holding up.
     if (!hit) return null;
 
-    const touched = source.lines.filter((l) => l.start < hit.end && l.end > hit.start);
-    const copied = hit.cells ?? source.content.slice(hit.start, hit.end);
-    evidence.push({
-      alias,
-      quote: copied,
-      context: [source.before, source.content, source.after].filter(Boolean).join('\n'),
-      highlights: touched.flatMap((l) => (l.bbox ? [{ page: l.page, bbox: l.bbox }] : [])),
-    });
-    quoted.push(copied, source.heading ?? '');
-    names.push(source.documentName);
+    cite(source, hit);
   }
+  if (numbersHold(text, quoted, names, question)) return { text, evidence };
+
+  const missing = linesProving(unsupportedNumbers(withoutNames(text, names), quoted), claim.evidence.flatMap((e) => sources.get(e.source) ?? []));
+  // Something in the statement must rest on the model's own quote.
+  if (!missing || missing.length >= numbersIn(withoutNames(text, names).normalize('NFKC')).length) return null;
+  for (const { source, hit } of missing) cite(source, hit);
   return numbersHold(text, quoted, names, question) ? { text, evidence } : null;
 }
 
+/**
+ * "The rent for 12 Mill Lane is 900 EUR" quotes the rent but not the address. If a number is on
+ * exactly one line of the cited passages, that line becomes a quote too, for the reader and the
+ * support check to see. Table rows are left out: there, a stray number is probably the wrong cell.
+ */
+function linesProving(numbers: string[], cited: Source[]): { source: Source; hit: Located }[] | null {
+  const found = numbers.map((number) => {
+    const lines = [...new Set(cited)].flatMap((source) =>
+      source.lines
+        .filter((l) => unsupportedNumbers(number, [source.content.slice(l.start, l.end)]).length === 0)
+        .map((l) => ({ source, hit: { start: l.start, end: l.end } })));
+    const [only] = lines;
+    return lines.length === 1 && only && !only.source.content.slice(only.hit.start, only.hit.end).includes('|') ? only : null;
+  });
+  return found.every((f) => f !== null) ? found : null;
+}
+
+/** Naming the document is fine; a number that only occurs in its file name proves nothing. */
+function withoutNames(text: string, names: string[]): string {
+  return names.flatMap((n) => [n, n.replace(/\.\w+$/, '')]).filter(Boolean).reduce((rest, name) => rest.replaceAll(name, ' '), text);
+}
+
 function numbersHold(text: string, quoted: string[], names: string[], question: string): boolean {
-  // Naming the document is fine; a number that only occurs in its file name proves nothing.
-  let rest = text;
-  for (const name of names) {
-    for (const form of [name, name.replace(/\.\w+$/, '')]) if (form) rest = rest.replaceAll(form, ' ');
-  }
+  const rest = withoutNames(text, names);
   const unproven = unsupportedNumbers(rest, quoted);
   if (unproven.length === 0) return true;
   // "60 days are needed, so 40 is not enough" may repeat the asker's 40, but only next to a

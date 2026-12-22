@@ -159,3 +159,18 @@ describe('quotes from table rows', () => {
     ['a number only in a cell that was left out', 'The bond yield in 2009 was 4.08.', 'Year: 2009 | 10-year: 3.26'],
   ])('refuses %s', (_, text, quote) => expect(check(text, quote)).toBeNull());
 });
+
+describe('a number that the quote left out', () => {
+  const lease = 'Lease for 12 Mill Lane.\nThe monthly rent is 900 EUR.\nThe deposit is 1,800 EUR.\nClause 7 covers pets. Clause 7 also covers guests.\nItem: Parking | Fee: 45\nBoth keys cost 30 EUR.\nThe other 30 days are free.';
+  const check = (text: string, quote = 'The monthly rent is 900 EUR.') => verifyClaim(claim(text, quote), sources(source(lease)), '');
+
+  it('is proven by adding the one line that states it, as a quote the reader can see', () => {
+    expect(check('The monthly rent for 12 Mill Lane is 900 EUR.')?.evidence.map((e) => e.quote)).toEqual(['The monthly rent is 900 EUR.', 'Lease for 12 Mill Lane.']);
+  });
+  it.each([
+    ['is nowhere in the passage', 'The monthly rent for 14 Mill Lane is 900 EUR.'],
+    ['is in a table row', 'The monthly rent is 900 EUR and parking costs 45.'],
+    ['is on more than one line', 'The monthly rent is 900 EUR and the keys cost 30 EUR.'],
+    ['is the only number in the statement', 'The deposit is 1,800 EUR.'],
+  ])('is refused when it %s', (_, text) => expect(check(text)).toBeNull());
+});
