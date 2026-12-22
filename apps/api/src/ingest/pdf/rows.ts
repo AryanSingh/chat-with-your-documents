@@ -113,9 +113,29 @@ function attachSymbols(segments: Segment[]): Segment[] {
   return out;
 }
 
+type Group = { y: number; size: number; items: Item[] };
+
+/**
+ * A raised "th" or footnote mark can sit too high to share its line's baseline. If every piece of a
+ * small group touches text of the line just below it, it belongs inside that line.
+ */
+function joinRaised(groups: Group[]): Group[] {
+  return groups.filter((g, i) => {
+    // Another column's line may sit between the raised text and the line it belongs to.
+    const line = groups.slice(i + 1, i + 4).find(
+      (below) =>
+        g.size < 0.8 * below.size &&
+        below.y - g.y <= 0.6 * below.size &&
+        g.items.every((a) => below.items.some((b) => Math.abs(a.x - b.x1) < 1.5 || Math.abs(b.x - a.x1) < 0.35 * below.size)),
+    );
+    line?.items.push(...g.items);
+    return !line;
+  });
+}
+
 /** Groups runs that share a baseline (superscripts included) into visual rows, top to bottom. */
 export function buildRows(items: Item[], page: number): Row[] {
-  const groups: { y: number; size: number; items: Item[] }[] = [];
+  const groups: Group[] = [];
   for (const item of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const group = groups.at(-1);
     // Two runs printed over each other's width on different baselines are two lines, however close.
@@ -128,7 +148,7 @@ export function buildRows(items: Item[], page: number): Row[] {
       if (item.size > group.size) Object.assign(group, { y: item.y, size: item.size });
     } else groups.push({ y: item.y, size: item.size, items: [item] });
   }
-  const rows = groups.map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
+  const rows = joinRaised(groups).map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
   // A line of nothing but leader dots leaves no segments.
   return rows.filter((r) => r.segments.length > 0);
 }

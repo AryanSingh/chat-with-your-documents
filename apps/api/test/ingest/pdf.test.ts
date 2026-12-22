@@ -133,6 +133,72 @@ describe('PDF tables', () => {
     expect(lines).toContain('Type of Household');
   });
 
+  it('names columns under stacked, wrapped titles and repeats caption and titles in every chunk', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Table 7. Receipts and outlays, 1959-2025', 180, 50);
+    write(page, regular, '[Billions of dollars; fiscal years]', 210, 64);
+    write(page, regular, 'On-budget', 225, 82);
+    rule(page, 165, 332, 86);
+    write(page, regular, 'Civil-', 370, 82);
+    write(page, regular, 'Civilian', 165, 96);
+    write(page, regular, 'ian popu-', 370, 94);
+    write(page, regular, 'Fiscal year', 40, 108);
+    write(page, regular, 'receipts', 165, 108);
+    write(page, regular, 'Outlays', 290, 108);
+    write(page, regular, 'lation', 370, 108);
+    const columns: Column[] = [{ x: 40 }, ...[200, 325, 405].map((x) => ({ x, align: 'right' as const }))];
+    for (let i = 0; i < 90; i++) row(page, regular, columns, [String(1900 + i), `${100 + i}.5`, `${200 + i}.5`, `${300 + i}.5`], 140 + i * 7.6, 7);
+    const { chunks } = await ingest(await pdf.save(), 'pdf');
+    expect(chunks.length).toBeGreaterThan(2);
+    for (const c of chunks) {
+      expect(c.content).toContain('[Billions of dollars; fiscal years]');
+      expect(c.content).toContain('On-budget');
+      expect(c.heading).toBe('Table 7. Receipts and outlays, 1959-2025');
+      for (const l of c.lines) expect(l.end).toBeGreaterThan(l.start);
+    }
+    const all = chunks.map((c) => c.content).join('\n');
+    expect(all).toContain('Fiscal year: 1900 | On-budget Civilian receipts: 100.5 | On-budget Outlays: 200.5 | Civilian population: 300.5');
+  });
+
+  it('reads cells boxed by rules as one row and keeps raised letters in their line', async () => {
+    const { pdf, bold, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 60 }, { x: 260 }, { x: 400 }];
+    rule(page, 55, 480, 84);
+    row(page, bold, columns, ['', '75 Percent', '50 Percent'], 96);
+    rule(page, 55, 480, 102);
+    row(page, regular, columns, ['Until the month after your', '$0.3250', '$1.0350'], 114);
+    write(page, regular, '65', 60, 126);
+    write(page, regular, 'th', 60 + regular.widthOfTextAtSize('65', 10), 121.5, 6.5);
+    write(page, regular, 'birthday', 60 + regular.widthOfTextAtSize('65', 10) + regular.widthOfTextAtSize('th ', 6.5), 126);
+    write(page, regular, 'monthly', 400, 138);
+    rule(page, 55, 480, 144);
+    row(page, regular, columns, ['Starting afterwards', 'No cost', '$0.71'], 156);
+    rule(page, 55, 480, 164);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join('\n');
+    expect(text).toContain('Until the month after your 65th birthday | 75 Percent: $0.3250 | 50 Percent: $1.0350 monthly');
+  });
+
+  it('takes group titles from the drawn cell walls, however the title is placed', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const wall = (x: number, y0: number, y1: number) => page.drawLine({ start: { x, y: 842 - y0 }, end: { x, y: 842 - y1 }, thickness: 0.5 });
+    for (const x of [150, 390, 480]) wall(x, 70, 130);
+    for (const x of [230, 310]) wall(x, 90, 130);
+    write(page, regular, 'Year', 80, 100);
+    // Off centre on purpose: only the walls say that it covers the first three columns.
+    write(page, regular, 'On-budget', 160, 82);
+    write(page, regular, 'Receipts', 170, 104);
+    write(page, regular, 'Outlays', 250, 104);
+    write(page, regular, 'Surplus', 330, 104);
+    write(page, regular, 'Debt', 420, 104);
+    const columns: Column[] = [{ x: 60 }, ...[215, 295, 375, 465].map((x) => ({ x, align: 'right' as const }))];
+    for (let i = 0; i < 4; i++) row(page, regular, columns, [`Item ${i}`, `1${i}.5`, `2${i}.5`, `3${i}.5`, `4${i}.5`], 140 + i * 12);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('Year: Item 0 | On-budget Receipts: 10.5 | On-budget Outlays: 20.5 | On-budget Surplus: 30.5 | Debt: 40.5');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);

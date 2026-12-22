@@ -17,6 +17,8 @@ export type Segment = {
 
 /** A horizontal line drawn on the page. */
 export type Rule = { y: number; x: number; x1: number };
+/** A vertical line: a cell wall. */
+export type Wall = { x: number; y: number; y1: number };
 
 export type Row = { page: number; y: number; size: number; segments: Segment[] };
 

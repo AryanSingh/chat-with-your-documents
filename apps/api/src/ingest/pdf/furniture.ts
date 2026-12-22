@@ -1,6 +1,6 @@
-import { rowText, type Row, type Rule } from './geometry';
+import { rowText, type Row, type Rule, type Wall } from './geometry';
 
-export type Page = { number: number; width: number; height: number; rows: Row[]; rules: Rule[] };
+export type Page = { number: number; width: number; height: number; rows: Row[]; rules: Rule[]; walls: Wall[] };
 
 /** Page numbers differ between pages; other digits may be data, so only these are ignored. */
 const key = (row: Row) =>

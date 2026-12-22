@@ -3,7 +3,7 @@ import { dirname, join } from 'node:path';
 import { getDocument, OPS, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { sanitize } from '../sanitize';
 import { UnreadableFile, type Bbox } from '../types';
-import type { Item, Rule } from './geometry';
+import type { Item, Rule, Wall } from './geometry';
 import { UnknownGlyphs } from './glyphs';
 
 export const MAX_PAGES = 1000;
@@ -11,7 +11,7 @@ export const MAX_PAGES = 1000;
 const assets = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
 const LEADERS = /(?:\s?[.·]){4,}|…{2,}/g;
 
-export type PageItems = { number: number; width: number; height: number; items: Item[]; sideways: Item[]; rules: Rule[] };
+export type PageItems = { number: number; width: number; height: number; items: Item[]; sideways: Item[]; rules: Rule[]; walls: Wall[] };
 
 type Turn = 0 | 90 | 180 | 270;
 type Glyphs = { text: string; x: number; y: number; width: number; size: number; turn: Turn; bold: boolean };
@@ -56,7 +56,13 @@ function orient(number: number, glyphs: Glyphs[], paths: number[][], width: numb
     const thin = Math.abs(ay - by) < 2 && Math.abs(ax - bx) > 10;
     return thin ? [{ y: (ay + by) / 2, x: Math.min(ax, bx), x1: Math.max(ax, bx) }] : [];
   });
-  return { number, width: turned ? height : width, height: turned ? width : height, items, sideways, rules };
+  const walls = paths.flatMap(([x0, y0, x1, y1]) => {
+    const [ax, ay] = upright(x0!, y0!, main, width, height);
+    const [bx, by] = upright(x1!, y1!, main, width, height);
+    const thin = Math.abs(ax - bx) < 2 && Math.abs(ay - by) > 4;
+    return thin ? [{ x: (ax + bx) / 2, y: Math.min(ay, by), y1: Math.max(ay, by) }] : [];
+  });
+  return { number, width: turned ? height : width, height: turned ? width : height, items, sideways, rules, walls };
 }
 
 type PdfPage = Awaited<ReturnType<Awaited<ReturnType<typeof getDocument>['promise']>['getPage']>>;

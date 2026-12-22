@@ -39,6 +39,52 @@ function startsWithGroupTitle(rows: Row[], i: number): boolean {
   return next.y - row.y <= 1.8 * row.size && s.x > next.segments[0]!.x1 && s.x1 <= next.segments.at(-1)!.x1 + 20;
 }
 
+const CAPTION = /^(?:table|exhibit|schedule)\b|^[[(].*[\])]$/i;
+
+/**
+ * Removes the title lines just above a table from the text so far: "Table 3. ...", its units in
+ * brackets and short headings. They are repeated on every chunk of the table instead.
+ */
+function takeCaption(blocks: Block[], first: Row): Line[] {
+  const caption: Line[] = [];
+  let top = first.y - first.size;
+  while (caption.length < 4) {
+    const block = blocks.at(-1);
+    const line = block && block.kind !== 'table' ? block.lines.at(-1) : undefined;
+    if (!line?.bbox || line.page !== first.page || line.text.length > 160) break;
+    const gap = top - line.bbox[3];
+    const title = CAPTION.test(line.text) || (block!.kind === 'heading' && !/[.:;]$/.test(line.text));
+    if (gap < -2 || gap > 3.5 * first.size || !title) break;
+    caption.unshift(line);
+    top = line.bbox[1];
+    block!.lines.pop();
+    if (!block!.lines.length) blocks.pop();
+  }
+  return caption;
+}
+
+/**
+ * Takes back the lines just above a table that are really its column titles: single words stacked
+ * over one column often do not look tabular on their own.
+ */
+function takeTitleRows(paragraph: Row[], table: Row[], page: Page): Row[] {
+  const x = Math.min(...table.map((r) => r.segments[0]!.x));
+  const x1 = Math.max(...table.map((r) => r.segments.at(-1)!.x1));
+  const taken: Row[] = [];
+  let first = table[0]!;
+  while (paragraph.length && taken.length < 12) {
+    const row = paragraph.at(-1)!;
+    const near = first.y - row.y <= 2.5 * Math.max(row.size, first.size) && row.y < first.y;
+    // Either inside the drawn grid, or short text standing over the value columns, away from the margin.
+    const boxed = page.walls.some((w) => w.y <= row.y - 0.3 * row.size && w.y1 >= row.y - 0.3 * row.size);
+    const over = row.segments.every((s) => s.x > x + 0.15 * (x1 - x) && s.x1 <= x1 + 5 && s.x1 - s.x < 0.6 * (x1 - x));
+    if (!near || !(boxed || (over && !CAPTION.test(rowText(row))))) break;
+    taken.unshift(paragraph.pop()!);
+    first = row;
+  }
+  return taken;
+}
+
 export function buildBlocks(pages: Page[]): Block[] {
   const body = bodySize(pages);
   const blocks: Block[] = [];
@@ -62,8 +108,9 @@ export function buildBlocks(pages: Page[]): Block[] {
         const end = starts ? tableEnd(rows, i) : i + 1;
         const tabular = starts && (continues || isAligned(rows.slice(i, end)));
         if (tabular) {
+          const above = takeTitleRows(paragraph, rows.slice(i, end), page);
           flush();
-          const table = buildTable(rows.slice(i, end), page.rules, continues ? carried : undefined);
+          const table = buildTable([...above, ...rows.slice(i, end)], page, takeCaption(blocks, above[0] ?? rows[i]!), continues ? carried : undefined);
           blocks.push(table.block);
           const last = l === lists.length - 1 && end === rows.length;
           if (last && rows[end - 1]!.y > 0.7 * page.height) open = { table, page: page.number };
