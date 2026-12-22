@@ -12,51 +12,57 @@ function isProse(left: Segment[], right: Segment[]): boolean {
   return Math.min(a, b) >= 0.75 * Math.max(a, b);
 }
 
-function findGutter(rows: Row[], lo: number, hi: number): number | null {
-  const segments = rows.flatMap((r) => r.segments);
-  let best: { x: number; crossing: number } | null = null;
+type Region = { x: number; from: number; to: number };
+
+const crosses = (row: Row, x: number) => row.segments.some((s) => s.x < x && s.x1 > x);
+
+/** Indices where a stretch of rows may begin or end: the edges of the run and its wider vertical gaps. */
+function breaks(rows: Row[], from: number, to: number): number[] {
+  const inner = [];
+  for (let i = from + 1; i < to; i++) if (rows[i]!.y - rows[i - 1]!.y > 1.6 * rows[i]!.size) inner.push(i);
+  return [from, ...inner, to];
+}
+
+/** The longest stretch of consecutive rows that reads as two columns, over all likely gutter positions. */
+function findRegion(rows: Row[], lo: number, hi: number): Region | null {
+  let best: Region | null = null;
+  const size = () => (best ? best.to - best.from : 0);
   for (let x = lo + 0.35 * (hi - lo); x <= lo + 0.65 * (hi - lo); x += 3) {
-    const crossing = segments.filter((s) => s.x < x && s.x1 > x).length;
-    if (!best || crossing < best.crossing) best = { x, crossing };
+    let start = 0;
+    for (let end = 0; end <= rows.length; end++) {
+      if (end < rows.length && !crosses(rows[end]!, x)) continue;
+      // A form or table above the columns need not cross the gutter, so also try parts of the run.
+      const edges = breaks(rows, start, end);
+      for (const from of edges) {
+        for (const to of edges) {
+          if (to - from <= size()) continue;
+          const segments = rows.slice(from, to).flatMap((r) => r.segments);
+          if (isProse(segments.filter((s) => s.x1 <= x), segments.filter((s) => s.x >= x))) best = { x, from, to };
+        }
+      }
+      start = end + 1;
+    }
   }
-  if (!best || best.crossing > 0.2 * segments.length) return null;
-  const { x } = best;
-  return isProse(segments.filter((s) => s.x1 <= x), segments.filter((s) => s.x >= x)) ? x : null;
+  return best;
 }
 
 /**
- * Splits a page into lists of rows in reading order. Full-width rows separate bands;
- * within a band the left column is read completely before the right one.
+ * Splits a page into lists of rows in reading order. Full-width rows separate regions;
+ * within a two-column region the left column is read completely before the right one.
  */
 export function splitColumns(rows: Row[], lo: number, hi: number, depth = 0): Row[][] {
-  const gutter = depth < 2 ? findGutter(rows, lo, hi) : null;
-  if (gutter === null) return rows.length ? [rows] : [];
-  const out: Row[][] = [];
-  let full: Row[] = [];
-  let left: Row[] = [];
-  let right: Row[] = [];
-  const flushBand = () => {
-    out.push(...splitColumns(left, lo, gutter, depth + 1), ...splitColumns(right, gutter, hi, depth + 1));
-    left = [];
-    right = [];
-  };
-  const flushFull = () => {
-    if (full.length) out.push(full);
-    full = [];
-  };
-  for (const row of rows) {
-    if (row.segments.some((s) => s.x < gutter && s.x1 > gutter)) {
-      flushBand();
-      full.push(row);
-      continue;
-    }
-    flushFull();
-    const l = row.segments.filter((s) => s.x1 <= gutter);
-    const r = row.segments.filter((s) => s.x >= gutter);
-    if (l.length) left.push({ ...row, segments: l });
-    if (r.length) right.push({ ...row, segments: r });
-  }
-  flushBand();
-  flushFull();
-  return out;
+  const region = depth < 3 ? findRegion(rows, lo, hi) : null;
+  if (!region) return rows.length ? [rows] : [];
+  const { x, from, to } = region;
+  const side = (keep: (s: Segment) => boolean) =>
+    rows.slice(from, to).flatMap((r) => {
+      const segments = r.segments.filter(keep);
+      return segments.length ? [{ ...r, segments }] : [];
+    });
+  return [
+    ...splitColumns(rows.slice(0, from), lo, hi, depth + 1),
+    ...splitColumns(side((s) => s.x1 <= x), lo, x, depth + 1),
+    ...splitColumns(side((s) => s.x >= x), x, hi, depth + 1),
+    ...splitColumns(rows.slice(to), lo, hi, depth + 1),
+  ];
 }

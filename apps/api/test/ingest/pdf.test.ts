@@ -167,6 +167,39 @@ describe('PDF prose', () => {
     expect(text).toContain('Date');
   });
 
+  it('keeps a raised exponent apart from the digits it follows', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Cost was 1.8 x 10', 60, 100);
+    write(page, regular, '20', 60 + regular.widthOfTextAtSize('Cost was 1.8 x 10', 10), 96, 7);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks[0]!.content;
+    expect(text).toContain('10^20');
+  });
+
+  it('reads two columns that sit under a full-width form on the same page', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    for (let i = 0; i < 20; i++) write(page, regular, `Field ${i}: a long instruction that runs the whole way across the page to the other side`, 60, 80 + i * 14);
+    for (let i = 0; i < 14; i++) {
+      write(page, regular, `left ${i} words flow down this column`, 50, 420 + i * 12, 9);
+      write(page, regular, `right ${i} words flow down this column`, 315, 420 + i * 12, 9);
+    }
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    const sides = lines.map((t) => /^(left|right) \d/.exec(t)?.[1]).filter(Boolean);
+    expect(sides).toEqual([...Array(14).fill('left'), ...Array(14).fill('right')]);
+  });
+
+  it('does not merge two lines through a larger heading in the other column', async () => {
+    const { pdf, regular, bold } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'New clause three has been added to this form for entities', 320, 100);
+    write(page, bold, 'What is New', 50, 104, 14);
+    write(page, regular, 'required to complete this line to show that it has partners', 312, 109);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text).join('\n');
+    expect(lines).toContain('New clause three has been added to this form for entities');
+    expect(lines).toContain('required to complete this line to show that it has partners');
+  });
+
   it('joins words hyphenated at a line break', async () => {
     const { pdf, regular } = await newDoc();
     const page = pdf.addPage([595, 842]);
