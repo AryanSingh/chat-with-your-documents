@@ -120,6 +120,19 @@ describe('PDF tables', () => {
     expect(lines).toContain('Household: Family | 2022: 99,250 | 2023: 102,800');
   });
 
+  it('keeps the total row above an outdented section title in the table', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 72 }, { x: 400, align: 'right' }, { x: 470, align: 'right' }];
+    row(page, regular, columns, ['All households', '131,400', '77,540'], 100);
+    write(page, regular, 'Type of Household', 53, 112);
+    row(page, regular, columns, ['Family', '84,330', '99,250'], 124);
+    row(page, regular, columns, ['Nonfamily', '47,100', '47,250'], 136);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('All households | 131,400 | 77,540');
+    expect(lines).toContain('Type of Household');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);
@@ -155,6 +168,60 @@ describe('PDF prose', () => {
     const sides = lines.map((t) => /^(left|right) line/.exec(t)?.[1]).filter(Boolean);
     expect(sides).toEqual([...Array(30).fill('left'), ...Array(30).fill('right')]);
     expect(lines.join('\n')).not.toContain(' | ');
+  });
+
+  it('survives a line made only of dots', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Sign here', 60, 100);
+    write(page, regular, '. . . . . . . . . .', 60, 130);
+    write(page, regular, 'Date', 60, 160);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks[0]!.content;
+    expect(text).toContain('Date');
+  });
+
+  it('keeps a raised exponent apart from the digits it follows', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Cost was 1.8 x 10', 60, 100);
+    write(page, regular, '20', 60 + regular.widthOfTextAtSize('Cost was 1.8 x 10', 10), 96, 7);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks[0]!.content;
+    expect(text).toContain('10^20');
+  });
+
+  it('reads two columns that sit under a full-width form on the same page', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    for (let i = 0; i < 20; i++) write(page, regular, `Field ${i}: a long instruction that runs the whole way across the page to the other side`, 60, 80 + i * 14);
+    for (let i = 0; i < 14; i++) {
+      write(page, regular, `left ${i} words flow down this column`, 50, 420 + i * 12, 9);
+      write(page, regular, `right ${i} words flow down this column`, 315, 420 + i * 12, 9);
+    }
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    const sides = lines.map((t) => /^(left|right) \d/.exec(t)?.[1]).filter(Boolean);
+    expect(sides).toEqual([...Array(14).fill('left'), ...Array(14).fill('right')]);
+  });
+
+  it('does not merge two lines through a larger heading in the other column', async () => {
+    const { pdf, regular, bold } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'New clause three has been added to this form for entities', 320, 100);
+    write(page, bold, 'What is New', 50, 104, 14);
+    write(page, regular, 'required to complete this line to show that it has partners', 312, 109);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text).join('\n');
+    expect(lines).toContain('New clause three has been added to this form for entities');
+    expect(lines).toContain('required to complete this line to show that it has partners');
+  });
+
+  it('does not turn section numbers and run-in headings into a table', async () => {
+    const { pdf, regular, bold } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, bold, '3.1', 60, 100);
+    write(page, bold, 'Encoder and Decoder Stacks', 95, 100);
+    write(page, bold, 'Encoder:', 60, 116);
+    write(page, regular, 'The encoder is composed of a stack of identical layers.', 125, 116);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join('\n');
+    expect(text).not.toContain(' | ');
   });
 
   it('joins words hyphenated at a line break', async () => {

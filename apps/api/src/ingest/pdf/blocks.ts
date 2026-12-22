@@ -22,6 +22,15 @@ function isHeading(row: Row, body: number): boolean {
 
 const toLine = (row: Row): Line => ({ page: row.page, text: rowText(row), bbox: rowBox(row) });
 
+/** A table needs two rows with cells in the same place; a lone wide space does not make one. */
+function isAligned(rows: Row[]): boolean {
+  const multi = rows.filter((r) => r.segments.length > 1);
+  const places = (r: Row) => r.segments.slice(1).map((s) => [s.x, s.x1, (s.x + s.x1) / 2]);
+  return multi.some((a, i) =>
+    multi.slice(i + 1).some((b) => places(a).some((p) => places(b).some((q) => p.some((v, k) => Math.abs(v - q[k]!) < 4)))),
+  );
+}
+
 /** A single-cell row just above a table and over its value columns is a group title, not prose. */
 function startsWithGroupTitle(rows: Row[], i: number): boolean {
   const [row, next] = [rows[i]!, rows[i + 1]];
@@ -51,7 +60,7 @@ export function buildBlocks(pages: Page[]): Block[] {
         const continues = carried && l === 0 && i === 0 && row.segments.length > 1 && row.y < 0.25 * page.height;
         const starts = row.segments.length > 1 || startsWithGroupTitle(rows, i);
         const end = starts ? tableEnd(rows, i) : i + 1;
-        const tabular = starts && (continues || rows.slice(i, end).filter((r) => r.segments.length > 1).length >= 2);
+        const tabular = starts && (continues || isAligned(rows.slice(i, end)));
         if (tabular) {
           flush();
           const table = buildTable(rows.slice(i, end), page.rules, continues ? carried : undefined);

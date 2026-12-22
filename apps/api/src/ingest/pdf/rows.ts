@@ -28,9 +28,21 @@ function withoutLeaders(items: Item[]): Item[] {
   return out;
 }
 
+/** Small raised digits right after digits: without a mark, ten to the 20th would read as 1020. */
+const isExponent = (before: Item | undefined, item: Item) =>
+  before !== undefined &&
+  /\d$/.test(before.text) &&
+  /^[-−]?\d{1,3}$/.test(item.text) &&
+  item.size < 0.85 * before.size &&
+  before.y - item.y > 0.2 * before.size &&
+  item.x - before.x1 < 0.15 * before.size;
+
 function segmentsOf(items: Item[]): Segment[] {
   const out: Segment[] = [];
-  for (const item of withoutLeaders([...items].sort((a, b) => a.x - b.x))) {
+  let previous: Item | undefined;
+  for (const raw of withoutLeaders([...items].sort((a, b) => a.x - b.x))) {
+    const item = isExponent(previous, raw) ? { ...raw, text: `^${raw.text}` } : raw;
+    previous = raw;
     const last = out.at(-1);
     const gap = last ? item.x - last.x1 : Infinity;
     if (last && gap <= segmentGap(last.text, item.text) * Math.max(last.size, item.size)) {
@@ -51,7 +63,16 @@ function segmentsOf(items: Item[]): Segment[] {
       out.push({ ...segment, parts: [{ ...segment }] });
     }
   }
-  return attachSymbols(out.flatMap(splitYears));
+  return attachMarker(attachSymbols(out.flatMap(splitYears)));
+}
+
+const MARKER = /^(?:[•◦▪‣]|\(?[a-z0-9]{1,2}[.)]|\d+(?:\.\d+)+\.?)$/i;
+
+/** A bullet or section number set apart from its text is part of that line, not a cell. */
+function attachMarker(segments: Segment[]): Segment[] {
+  const [first, second, ...rest] = segments;
+  if (!first || !second || !MARKER.test(first.text) || isValue(second.text) || second.text.split(' ').length < 3) return segments;
+  return [{ ...second, text: `${first.text} ${second.text}`, x: first.x, box: union(first.box, second.box), parts: undefined }, ...rest];
 }
 
 /**
@@ -97,11 +118,17 @@ export function buildRows(items: Item[], page: number): Row[] {
   const groups: { y: number; size: number; items: Item[] }[] = [];
   for (const item of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const group = groups.at(-1);
-    if (group && item.y - group.y <= 0.4 * Math.max(group.size, item.size)) {
+    // Two runs printed over each other's width on different baselines are two lines, however close.
+    const stacked = group?.items.some(
+      (o) => Math.min(o.x1, item.x1) - Math.max(o.x, item.x) > 2 && Math.abs(o.y - item.y) > 0.5 * Math.min(o.size, item.size),
+    );
+    if (group && !stacked && item.y - group.y <= 0.4 * Math.max(group.size, item.size)) {
       group.items.push(item);
       // The baseline of the largest text wins, so a footnote mark does not drag the row.
       if (item.size > group.size) Object.assign(group, { y: item.y, size: item.size });
     } else groups.push({ y: item.y, size: item.size, items: [item] });
   }
-  return groups.map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
+  const rows = groups.map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
+  // A line of nothing but leader dots leaves no segments.
+  return rows.filter((r) => r.segments.length > 0);
 }
