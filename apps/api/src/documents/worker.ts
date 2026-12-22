@@ -5,6 +5,8 @@ import { UnreadableFile, type Chunk, type Embed, type Ingest } from '../ingest/t
 const LEASE = '10 minutes';
 const MAX_ATTEMPTS = 3;
 const EMBED_BATCH = 32;
+/** Roughly 1,500 dense pages, or two minutes of work during which others wait. */
+const MAX_CHUNKS = 6_000;
 
 /**
  * Turns uploads into searchable chunks. The queue is the versions table itself, so a
@@ -19,9 +21,13 @@ export class IngestWorker {
   constructor(private readonly db: Db, private readonly ingest: Ingest, private readonly embed: Embed) {}
 
   start(): void {
-    // Uploads wake the worker directly; polling only picks up work left by a crash.
+    // Uploads wake the worker directly; polling picks up retries.
     this.timer = setInterval(() => this.wake(), 15_000);
-    this.wake();
+    // One API process, so at start-up every claim is left over from a crash.
+    this.run(async () => {
+      await this.db.pool.query('SELECT release_claims()');
+      await this.drain();
+    });
   }
 
   async stop(): Promise<void> {
@@ -32,10 +38,14 @@ export class IngestWorker {
 
   wake = (): void => {
     if (this.running || this.paused || this.stopping.signal.aborted) return;
-    this.running = this.drain()
+    this.run(() => this.drain());
+  };
+
+  private run(work: () => Promise<void>): void {
+    this.running = work()
       .catch((error: unknown) => console.error('worker error:', error instanceof Error ? error.name : 'unknown'))
       .finally(() => { this.running = null; });
-  };
+  }
 
   /** Resolves once nothing is waiting. */
   async idle(): Promise<void> {
@@ -64,15 +74,20 @@ export class IngestWorker {
 
       const result = await this.ingest(file.bytes, file.kind, this.stopping.signal);
       if (result.chunks.length === 0) throw new UnreadableFile('We could not find any text in this file.');
+      if (result.chunks.length > MAX_CHUNKS) {
+        throw new UnreadableFile('This document is too long. The limit is about 1,500 pages of text. Try splitting it into parts.');
+      }
       const vectors: number[][] = [];
       for (let i = 0; i < result.chunks.length; i += EMBED_BATCH) {
         if (!(await this.renew(version, user))) return; // deleted or replaced meanwhile
         const batch = result.chunks.slice(i, i + EMBED_BATCH);
         vectors.push(...(await this.embed(batch.map((c) => (c.heading ? `${c.heading}\n${c.content}` : c.content)), 'passage')));
+        this.stopping.signal.throwIfAborted();
       }
       await this.publish(version, user, result, vectors);
     } catch (error) {
-      if (this.stopping.signal.aborted) return; // the lease runs out and the next start retries
+      // A restart is not the file's fault, so it does not count as an attempt.
+      if (this.stopping.signal.aborted) return this.release(version, user, 1);
       if (!(error instanceof UnreadableFile)) {
         console.error('ingest failed:', error instanceof Error ? error.name : 'unknown');
         if (attempt < MAX_ATTEMPTS) return this.release(version, user);
@@ -88,8 +103,8 @@ export class IngestWorker {
     return rowCount === 1;
   }
 
-  private async release(version: string, user: string): Promise<void> {
-    await this.db.withUser(user, (sql) => sql.query('UPDATE versions SET locked_until = NULL WHERE id = $1', [version]));
+  private async release(version: string, user: string, refund = 0): Promise<void> {
+    await this.db.withUser(user, (sql) => sql.query('UPDATE versions SET locked_until = NULL, attempts = attempts - $2 WHERE id = $1', [version, refund]));
   }
 
   /** New text appears and old text disappears in the same transaction. */

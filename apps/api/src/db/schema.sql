@@ -8,6 +8,7 @@ CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email         text NOT NULL UNIQUE,
   password_hash text NOT NULL,
+  last_served_at timestamptz, -- when the upload queue last took a file of theirs
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 
@@ -149,14 +150,27 @@ END $$;
 CREATE FUNCTION claim_next_version(lease interval)
 RETURNS TABLE (version_id uuid, owner_id uuid, attempt int)
 LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  WITH next AS (
+    -- Take turns between people, so one person's big batch does not hold up everyone else.
+    SELECT p.id, p.user_id FROM versions p JOIN users u ON u.id = p.user_id
+     WHERE p.status = 'processing' AND (p.locked_until IS NULL OR p.locked_until < now())
+     ORDER BY u.last_served_at NULLS FIRST, p.created_at LIMIT 1 FOR UPDATE OF p SKIP LOCKED
+  ), served AS (
+    UPDATE users SET last_served_at = clock_timestamp() WHERE id = (SELECT user_id FROM next)
+  )
   UPDATE versions v SET locked_until = now() + lease, attempts = v.attempts + 1
-   WHERE v.id = (SELECT p.id FROM versions p
-                  WHERE p.status = 'processing' AND (p.locked_until IS NULL OR p.locked_until < now())
-                  ORDER BY p.created_at LIMIT 1 FOR UPDATE SKIP LOCKED)
+   WHERE v.id = (SELECT id FROM next)
   RETURNING v.id, v.user_id, v.attempts;
 $$;
 REVOKE ALL ON FUNCTION claim_next_version(interval) FROM PUBLIC;
 
+-- At start-up nobody is working on anything, so whatever a crash left claimed is free again.
+CREATE FUNCTION release_claims() RETURNS void
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  UPDATE versions SET locked_until = NULL WHERE status = 'processing' AND locked_until IS NOT NULL;
+$$;
+REVOKE ALL ON FUNCTION release_claims() FROM PUBLIC;
+
 GRANT USAGE ON SCHEMA public TO app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app;
-GRANT EXECUTE ON FUNCTION claim_next_version(interval) TO app;
+GRANT EXECUTE ON FUNCTION claim_next_version(interval), release_claims() TO app;

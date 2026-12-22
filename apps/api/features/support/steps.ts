@@ -233,3 +233,34 @@ Then('nothing containing {string} is stored as document text', async function (t
   assert.deepEqual((await this.tablesContaining(text)).filter((t) => t === 'chunks' || t === 'versions'), []);
 });
 Then('no table contains {string}', async function (this: AppWorld, text: string) { assert.deepEqual(await this.tablesContaining(text), []); });
+
+// ---- reliability
+const claim = async (world: AppWorld) => (await world.db.pool.query<{ owner_id: string }>(`SELECT * FROM claim_next_version('10 minutes')`)).rows[0];
+Given('the server crashes while processing it', async function (this: AppWorld) { assert.ok(await claim(this)); });
+When('the server starts again', async function (this: AppWorld) {
+  await this.stop();
+  await this.start();
+  this.worker.start();
+  await this.worker.idle();
+});
+Given('processing takes a long time', function (this: AppWorld) { this.slowEmbedding = true; });
+When('the server is restarted {int} times while processing', async function (this: AppWorld, times: number) {
+  for (let i = 0; i < times; i++) {
+    await this.embeddingStarted();
+    await this.stop();
+    await this.start();
+    this.worker.start();
+  }
+  this.slowEmbedding = false;
+  await this.worker.idle();
+});
+When('I upload a text file with {int} paragraphs', async function (this: AppWorld, count: number) {
+  await this.upload('huge.txt', Array.from({ length: count }, (_, i) => `Paragraph ${i}. ${'All parties agree to the terms. '.repeat(30)}`).join('\n\n'));
+});
+Then('the first two files taken for processing belong to different people', async function (this: AppWorld) {
+  assert.notEqual((await claim(this))?.owner_id, (await claim(this))?.owner_id);
+});
+Then('the document has failed with a reason mentioning {string}', async function (this: AppWorld, words: string) {
+  const document = (await this.call<DocumentSummary[]>('GET', '/documents')).body[0]!;
+  assert.ok(JSON.stringify(document).includes('"failed"') && JSON.stringify(document).includes(words), JSON.stringify(document));
+});

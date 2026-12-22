@@ -63,6 +63,10 @@ export class AppWorld extends World {
   current = 'me';
   last!: Reply;
   scope: string[] | undefined;
+  /** Holds the worker inside a job until the server is stopped, to test restarts. */
+  slowEmbedding = false;
+  private embedding = false;
+  private stopping = false;
   private server!: Server;
 
   get db() { return db; }
@@ -75,14 +79,26 @@ export class AppWorld extends World {
   }
 
   async start(): Promise<void> {
-    const { app, worker } = createApp({ db, detectKind, ingest, embed, model: this.modelConfigured ? this.model : null, cookieSecure: false });
+    const { app, worker } = createApp({ db, detectKind, ingest, embed: this.embed, model: this.modelConfigured ? this.model : null, cookieSecure: false });
     this.worker = worker;
     this.server = app.listen(0);
     await once(this.server, 'listening');
   }
+  private embed = async (texts: string[]) => {
+    this.embedding = true;
+    while (this.slowEmbedding && !this.stopping) await new Promise((resolve) => setTimeout(resolve, 5));
+    this.embedding = false;
+    return embed(texts);
+  };
+  async embeddingStarted(): Promise<void> {
+    while (!this.embedding) await new Promise((resolve) => setTimeout(resolve, 5));
+  }
   async stop(): Promise<void> {
     this.worker.paused = false;
-    await this.worker.stop();
+    const stopped = this.worker.stop();
+    this.stopping = true;
+    await stopped;
+    this.stopping = false;
     await new Promise((resolve) => this.server.close(resolve));
   }
 
