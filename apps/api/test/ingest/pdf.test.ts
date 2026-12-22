@@ -26,14 +26,15 @@ describe('PDF tables', () => {
     expect(x1).toBeGreaterThan(440);
   });
 
-  it('keeps headers on continuation pages that do not reprint them, and drops running headers', async () => {
+  it('keeps headers on continuation pages that do not reprint them, and keeps one copy of a running header', async () => {
     const result = await read('multipage-table.pdf');
     const lines = linesOf(result).map((l) => l.text);
     expect(result.pageCount).toBe(3);
     for (const { region, q } of regions) {
       expect(lines).toContain(`Region: ${region} | Q1: ${q[0]} | Q2: ${q[1]} | Q3: ${q[2]} | Q4: ${q[3]}`);
     }
-    expect(lines.join('\n')).not.toMatch(/Acme Regional|Page \d of/);
+    expect(linesOf(result).filter((l) => l.text.includes('Acme Regional')).map((l) => l.page)).toEqual([1]);
+    expect(lines.join('\n')).not.toMatch(/Page \d of/);
   });
 
   it('reads a grouped header, empty cells and detached currency signs', async () => {
@@ -350,7 +351,7 @@ describe('PDF prose', () => {
     expect(result.pageCount).toBe(LONG_REPORT_PAGES);
     const lines = linesOf(result);
     expect(lines.filter((l) => l.text.includes('Osprey')).map((l) => [l.text, l.page])).toEqual([[OSPREY, 143]]);
-    expect(lines.filter((l) => l.text.includes('Northwind Group'))).toEqual([]);
+    expect(lines.filter((l) => l.text.includes('Northwind Group')).map((l) => l.page)).toEqual([1]);
     expect(lines.find((l) => l.text.startsWith('Site: Site 144-3'))?.text).toBe('Site: Site 144-3 | Headcount: 66 | Spend: 246.50');
   });
 });

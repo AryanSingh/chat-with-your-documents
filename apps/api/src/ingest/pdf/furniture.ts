@@ -32,6 +32,7 @@ function numbered(row: Row, page: number): Seen[] {
 /**
  * Removes headers and footers that repeat on at least half of the pages: the same words, or words
  * whose one changing number counts up with the pages. Any other changing number may be data.
+ * One copy of repeated words is kept.
  */
 export function dropRunningRows(pages: Page[]): void {
   if (pages.length < 2) return;
@@ -51,8 +52,14 @@ export function dropRunningRows(pages: Page[]): void {
     const offsets = new Set(group.map((s) => `${s.page}:${s.value - s.page}`));
     // A page number has a neighbour one page away that is one higher or lower.
     const counting = group.filter((s) => [-1, 1].some((d) => offsets.has(`${s.page + d}:${s.value - s.page}`)));
-    const found = group[0]!.key.startsWith('=') ? group : counting;
-    if (new Set(found.map((s) => s.page)).size >= needed) for (const s of found) repeated.add(s.row);
+    const sameWords = group[0]!.key.startsWith('=');
+    const found = sameWords ? group : counting;
+    if (new Set(found.map((s) => s.page)).size < needed) continue;
+    // Repeated words may still be a fact ("Total due: 410"), so one copy stays: the first header or
+    // the last footer, where it cannot come between the two halves of a table.
+    const atTop = group[0]!.row.y < pages[group[0]!.page]!.height / 2;
+    const kept = sameWords ? found.at(atTop ? 0 : -1) : undefined;
+    for (const s of found) if (s !== kept) repeated.add(s.row);
   }
   for (const page of pages) page.rows = page.rows.filter((r) => !repeated.has(r));
 }
