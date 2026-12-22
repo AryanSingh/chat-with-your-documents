@@ -29,3 +29,8 @@ Feature: Uploads get finished
     Given I am signed in
     When I upload a text file with 9000 paragraphs
     Then the document has failed with a reason mentioning "too long"
+
+  Scenario: Every passage of a long file is indexed under its own text
+    Given I am signed in
+    When I upload a text file with 60 paragraphs of different lengths
+    Then every stored passage has the vector of its own text

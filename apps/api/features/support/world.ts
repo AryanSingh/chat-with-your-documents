@@ -44,7 +44,7 @@ AfterAll(async () => {
 });
 
 /** Word-hash vectors: deterministic and fast. The real embedding model has its own tests. */
-const embed = async (texts: string[]) =>
+export const embed = async (texts: string[]) =>
   texts.map((text) => {
     const v = new Array<number>(384).fill(0.001);
     for (const word of text.toLowerCase().match(/\w+/g) ?? []) v[createHash('md5').update(word).digest().readUInt16LE() % 384]! += 1;

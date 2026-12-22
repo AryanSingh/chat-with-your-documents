@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { Given, Then, When } from '@cucumber/cucumber';
 import type { Conversation, DocumentSummary } from '@app/shared';
 import type { AppWorld } from './world.js';
+import { embed as embedWords } from './world.js';
 
 const fixture = async (name: string) => new Uint8Array(await readFile(new URL(`../../test/fixtures/files/${name}`, import.meta.url)));
 const same = (text: string) => text.replace(/\s+/g, ' ');
@@ -271,4 +272,17 @@ Given('the model claims {string} misquoting it first and then quoting {string}',
 });
 Then('the model was asked to answer {int} times', function (this: AppWorld, times: number) {
   assert.equal(this.model.sent.filter((r) => r.task === 'answer').length, times);
+});
+
+When('I upload a text file with {int} paragraphs of different lengths', async function (this: AppWorld, count: number) {
+  await this.upload('mixed.txt', Array.from({ length: count }, (_, i) => `Paragraph ${i}. ${`word${i} `.repeat(20 + ((i * 37) % 160))}`).join('\n\n'));
+});
+Then('every stored passage has the vector of its own text', async function (this: AppWorld) {
+  const { rows } = await this.owner.query<{ content: string; heading: string | null; embedding: string }>('SELECT content, heading, embedding FROM chunks');
+  assert.ok(rows.length > 32, `only ${rows.length} passages`);
+  const expected = await embedWords(rows.map((r) => (r.heading ? `${r.heading}\n${r.content}` : r.content)));
+  for (const [i, row] of rows.entries()) {
+    const stored = JSON.parse(row.embedding) as number[];
+    assert.ok(stored.every((x, d) => Math.abs(x - expected[i]![d]!) < 1e-5), `passage ${i} has another passage's vector`);
+  }
 });

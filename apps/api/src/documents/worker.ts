@@ -4,7 +4,7 @@ import { UnreadableFile, type Chunk, type Embed, type Ingest } from '../ingest/t
 
 const LEASE = '10 minutes';
 const MAX_ATTEMPTS = 3;
-const EMBED_BATCH = 32;
+const EMBED_BATCH = 16;
 /** Roughly 1,500 dense pages, or two minutes of work during which others wait. */
 const MAX_CHUNKS = 6_000;
 
@@ -78,10 +78,14 @@ export class IngestWorker {
         throw new UnreadableFile('This document is too long. The limit is about 1,500 pages of text. Try splitting it into parts.');
       }
       const vectors: number[][] = [];
-      for (let i = 0; i < result.chunks.length; i += EMBED_BATCH) {
+      // A batch is padded to its longest text, so texts of similar length go together.
+      const texts = result.chunks.map((c) => (c.heading ? `${c.heading}\n${c.content}` : c.content));
+      const byLength = texts.map((_, i) => i).sort((a, b) => texts[a]!.length - texts[b]!.length);
+      for (let i = 0; i < byLength.length; i += EMBED_BATCH) {
         if (!(await this.renew(version, user))) return; // deleted or replaced meanwhile
-        const batch = result.chunks.slice(i, i + EMBED_BATCH);
-        vectors.push(...(await this.embed(batch.map((c) => (c.heading ? `${c.heading}\n${c.content}` : c.content)), 'passage')));
+        const batch = byLength.slice(i, i + EMBED_BATCH);
+        const embedded = await this.embed(batch.map((at) => texts[at]!), 'passage');
+        for (const [n, at] of batch.entries()) vectors[at] = embedded[n]!;
         this.stopping.signal.throwIfAborted();
       }
       await this.publish(version, user, result, vectors);

@@ -3,9 +3,11 @@ import { isValue, type Row, type Segment } from './geometry';
 const words = (s: Segment) => s.text.split(/\s+/).length;
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
+const mostlyWords = (wordy: number, all: number) => wordy >= 0.6 * all;
+
 /** Both sides must look like flowing text of similar width, otherwise this is a table, not a layout. */
 function isProse(left: Segment[], right: Segment[]): boolean {
-  const wordy = (side: Segment[]) => side.filter((s) => words(s) >= 4).length >= 0.6 * side.length;
+  const wordy = (side: Segment[]) => mostlyWords(side.filter((s) => words(s) >= 4).length, side.length);
   // A few lines are only columns of prose if their sentences run on from line to line; table cells do not.
   const runsOn = (side: Segment[]) =>
     side.filter((s, i) => i > 0 && !/[.!?:;]$/.test(side[i - 1]!.text) && /^\p{Ll}/u.test(s.text)).length >= 0.5 * (side.length - 1);
@@ -28,11 +30,38 @@ function breaks(rows: Row[], from: number, to: number): number[] {
   return [from, ...inner, to];
 }
 
+/** Running totals of segments, and of wordy ones, on each side of x, to rule out most stretches cheaply. */
+function sideTotals(rows: Row[], x: number, wordy: ReadonlyMap<Segment, boolean>) {
+  const totals = [[0, 0, 0, 0]];
+  for (const row of rows) {
+    const next = [...totals.at(-1)!];
+    for (const s of row.segments) {
+      const side = s.x1 <= x ? 0 : s.x >= x ? 2 : -1;
+      if (side < 0) continue;
+      next[side]! += 1;
+      if (wordy.get(s)) next[side + 1]! += 1;
+    }
+    totals.push(next);
+  }
+  return (from: number, to: number) => {
+    const [left, leftWordy, right, rightWordy] = totals[to]!.map((n, i) => n - totals[from]![i]!) as [number, number, number, number];
+    return left >= 3 && right >= 3 && mostlyWords(leftWordy, left) && mostlyWords(rightWordy, right);
+  };
+}
+
 /** The longest stretch of consecutive rows that reads as two columns, over all likely gutter positions. */
 function findRegion(rows: Row[], lo: number, hi: number): Region | null {
   let best: Region | null = null;
   const size = () => (best ? best.to - best.from : 0);
+  const all = rows.flatMap((r) => r.segments);
+  const wordy = new Map(all.map((s) => [s, words(s) >= 4]));
+  let tried: number | undefined;
   for (let x = lo + 0.35 * (hi - lo); x <= lo + 0.65 * (hi - lo); x += 3) {
+    // With no edge in between, this gutter divides the page exactly as the last one did.
+    const before = tried;
+    tried = x;
+    if (before !== undefined && !all.some((s) => (s.x >= before && s.x < x) || (s.x1 > before && s.x1 <= x))) continue;
+    const mayBeProse = sideTotals(rows, x, wordy);
     let start = 0;
     for (let end = 0; end <= rows.length; end++) {
       if (end < rows.length && !crosses(rows[end]!, x)) continue;
@@ -40,7 +69,7 @@ function findRegion(rows: Row[], lo: number, hi: number): Region | null {
       const edges = breaks(rows, start, end);
       for (const from of edges) {
         for (const to of edges) {
-          if (to - from <= size()) continue;
+          if (to - from <= size() || !mayBeProse(from, to)) continue;
           const segments = rows.slice(from, to).flatMap((r) => r.segments);
           if (isProse(segments.filter((s) => s.x1 <= x), segments.filter((s) => s.x >= x))) best = { x, from, to };
         }
