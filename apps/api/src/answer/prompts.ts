@@ -34,6 +34,7 @@ Rules:
 - Each claim needs evidence: the source label and a quote copied character for character from that source, long enough to prove the claim by itself. For a table row, copy the cells including the names before the colons.
 - Every number and date in a claim must appear in its quotes. Do not calculate, convert, add up, count or round. If the question needs a calculation, give the figures it needs and say that they are not combined.
 - Keep conditions, exceptions, units and time periods that change the meaning.
+- State only what the quotes say. Do not comment on the sources, for example that a unit, date or detail is missing: such a remark cannot be proven by a quote, so the whole claim would be discarded.
 - If sources disagree, give one claim for each and name the document in the claim.
 - If the sources do not answer the question, reply {"claims":[]}. If they answer part of it, answer only that part. Never use outside knowledge and never say that something does not exist just because you did not see it.
 - Write plain text without Markdown, links or source labels in the claim.
