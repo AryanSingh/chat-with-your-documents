@@ -1,11 +1,16 @@
-import type { Row, Segment } from './geometry';
+import { isValue, type Row, type Segment } from './geometry';
 
 const words = (s: Segment) => s.text.split(/\s+/).length;
 const median = (values: number[]) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
 
 /** Both sides must look like flowing text of similar width, otherwise this is a table, not a layout. */
 function isProse(left: Segment[], right: Segment[]): boolean {
-  const flowing = (side: Segment[]) => side.length >= 8 && side.filter((s) => words(s) >= 4).length >= 0.6 * side.length;
+  const wordy = (side: Segment[]) => side.filter((s) => words(s) >= 4).length >= 0.6 * side.length;
+  // A few lines are only columns of prose if their sentences run on from line to line; table cells do not.
+  const runsOn = (side: Segment[]) =>
+    side.filter((s, i) => i > 0 && !/[.!?:;]$/.test(side[i - 1]!.text) && /^\p{Ll}/u.test(s.text)).length >= 0.5 * (side.length - 1);
+  const flowing = (side: Segment[]) =>
+    wordy(side) && (side.length >= 8 || (side.length >= 3 && !side.some((s) => isValue(s.text)) && runsOn(side)));
   if (!flowing(left) || !flowing(right)) return false;
   const a = median(left.map((s) => s.x1 - s.x));
   const b = median(right.map((s) => s.x1 - s.x));

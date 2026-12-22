@@ -212,6 +212,19 @@ describe('PDF tables', () => {
     expect(text).not.toContain('Acme Billing');
   });
 
+  it('reads two short columns of prose one after the other, not as a table', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const left = ['Austin employees', 'Employees in Austin may claim', 'home internet costs up to fifty', 'dollars each month with receipts', 'approved by their direct manager.'];
+    const right = ['Pune contractors', 'Contractors in Pune are not able', 'to claim any internet costs and', 'must include them in the daily', 'rate agreed in their contract.'];
+    left.forEach((text, i) => write(page, regular, text, 60, 100 + i * 14));
+    right.forEach((text, i) => write(page, regular, text, 320, 100 + i * 14));
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join(' ').replace(/\s+/g, ' ');
+    expect(text).toContain(left.join(' ').replace('Austin employees ', ''));
+    expect(text).toContain(right.join(' ').replace('Pune contractors ', ''));
+    expect(text).not.toContain('|');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);
