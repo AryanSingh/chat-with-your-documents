@@ -1,7 +1,7 @@
 import type { Bbox } from '../types';
 
 /** A run of text. x/y/x1 are in reading coordinates (rotation undone); `box` is where it is on the page. */
-export type Item = { text: string; x: number; x1: number; y: number; size: number; bold: boolean; box: Bbox };
+export type Item = { text: string; x: number; x1: number; y: number; size: number; bold: boolean; box: Bbox; trails?: boolean };
 
 /** Text separated from its neighbours by more than a word space: a candidate table cell. */
 export type Segment = {

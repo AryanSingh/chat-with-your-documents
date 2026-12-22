@@ -9,4 +9,9 @@ describe('buildRows', () => {
     const rows = buildRows([item('1954', 42, 52), item('...................', 54, 79), item('.', 92, 93), item('953', 93, 101), item('............', 106, 122)], 1);
     expect(rows[0]!.segments.map((s) => s.text)).toEqual(['1954', '.953']);
   });
+
+  it('keeps the space after a raised ordinal', () => {
+    const rows = buildRows([item('65', 10, 22), { ...item('th', 22, 32), size: 4, y: 97, trails: true }, item('Birthday', 32, 70)], 1);
+    expect(rows[0]!.segments.map((s) => s.text)).toEqual(['65th Birthday']);
+  });
 });

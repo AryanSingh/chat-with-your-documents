@@ -51,15 +51,18 @@ const isExponent = (before: Item | undefined, item: Item) =>
 function segmentsOf(items: Item[]): Segment[] {
   const out: Segment[] = [];
   let previous: Item | undefined;
+  /** A run that ends in a space is a separate word from what follows, however close. */
+  const spacing = (gap: number, size: number) => (gap > 0.15 * size || previous?.trails ? ' ' : '');
   for (const raw of withoutLeaders([...items].sort((a, b) => a.x - b.x))) {
     const item = isExponent(previous, raw) ? { ...raw, text: `^${raw.text}` } : raw;
-    previous = raw;
     const last = out.at(-1);
     const gap = last ? item.x - last.x1 : Infinity;
+    const space = spacing(gap, item.size);
+    previous = raw;
     if (last && gap <= segmentGap(last.text, item.text) * Math.max(last.size, item.size)) {
       // Fake bold draws the same glyphs twice, slightly offset.
       if (item.text === last.text && gap < -0.8 * (item.x1 - item.x)) continue;
-      last.text += (gap > 0.15 * item.size ? ' ' : '') + item.text;
+      last.text += space + item.text;
       last.x1 = Math.max(last.x1, item.x1);
       last.bold &&= item.bold;
       last.box = union(last.box, item.box);
@@ -67,7 +70,7 @@ function segmentsOf(items: Item[]): Segment[] {
       if (gap > 0.45 * item.size) last.parts!.push({ text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box });
       else {
         const part = last.parts!.at(-1)!;
-        Object.assign(part, { text: part.text + (gap > 0.15 * item.size ? ' ' : '') + item.text, x1: item.x1, box: union(part.box, item.box) });
+        Object.assign(part, { text: part.text + space + item.text, x1: item.x1, box: union(part.box, item.box) });
       }
     } else {
       const segment = { text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box };

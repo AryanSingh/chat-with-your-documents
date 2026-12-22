@@ -14,7 +14,7 @@ const LEADERS = /(?:\s?[.·]){4,}|…{2,}/g;
 export type PageItems = { number: number; width: number; height: number; items: Item[]; sideways: Item[]; rules: Rule[]; walls: Wall[] };
 
 type Turn = 0 | 90 | 180 | 270;
-type Glyphs = { text: string; x: number; y: number; width: number; size: number; turn: Turn; bold: boolean };
+type Glyphs = { text: string; x: number; y: number; width: number; size: number; turn: Turn; bold: boolean; trails: boolean };
 
 /** Maps a point so that text running in direction `turn` reads left to right. */
 function upright(x: number, y: number, turn: Turn, width: number, height: number): [number, number] {
@@ -47,7 +47,7 @@ function orient(number: number, glyphs: Glyphs[], paths: number[][], width: numb
   const sideways: Item[] = [];
   for (const g of glyphs) {
     const [x, y] = upright(g.x, g.y, main, width, height);
-    const item: Item = { text: g.text, x, x1: x + g.width, y, size: g.size, bold: g.bold, box: boxOf(g) };
+    const item: Item = { text: g.text, x, x1: x + g.width, y, size: g.size, bold: g.bold, box: boxOf(g), ...(g.trails ? { trails: true } : {}) };
     (g.turn === main ? items : sideways).push(item);
   }
   const rules = paths.flatMap(([x0, y0, x1, y1]) => {
@@ -120,7 +120,7 @@ async function readPage(page: PdfPage, number: number): Promise<PageItems> {
     const turn = ((Math.round(Math.atan2(b, a) / (Math.PI / 2)) * 90 + 360) % 360) as Turn;
     // Width shrinks with the trimmed characters, assuming they are of average width.
     const width = item.width * (stripped === raw ? 1 : text.length / raw.length);
-    return [{ text, x, y, width, size, turn, bold: isBold(item.fontName) }];
+    return [{ text, x, y, width, size, turn, bold: isBold(item.fontName), trails: stripped === raw && /\s$/.test(raw) }];
   });
   return orient(number, glyphs, paths, viewport.width, viewport.height);
 }
