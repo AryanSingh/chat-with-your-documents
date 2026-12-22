@@ -7,12 +7,22 @@ export const MAX_CHUNK = 4000;
 
 type Piece = Line & { block: number; kind: Block['kind'] };
 
+const graphemes = new Intl.Segmenter();
+
+/** The nearest cut at or before `size` that does not divide a character. */
+function characterCut(text: string, size: number): number {
+  const start = graphemes.segment(text).containing(size)?.index ?? size;
+  if (start > 0) return start;
+  // One enormous cluster: still never split a surrogate pair.
+  return /[\uD800-\uDBFF]/.test(text.charAt(size - 1)) ? size - 1 : size;
+}
+
 function splitAtWords(text: string, size: number): string[] {
   const parts: string[] = [];
   let rest = text;
   while (rest.length > size) {
     const space = rest.lastIndexOf(' ', size);
-    const cut = space > 0 ? space : size;
+    const cut = space > 0 ? space : characterCut(rest, size);
     parts.push(rest.slice(0, cut).trimEnd());
     rest = rest.slice(cut).trimStart();
   }

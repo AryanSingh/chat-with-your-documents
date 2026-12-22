@@ -75,3 +75,16 @@ describe('chunkBlocks', () => {
     expect(chunks.filter((c) => c.aiDirected).length).toBe(2);
   });
 });
+
+describe('splitting a run without spaces', () => {
+  it('never cuts a character in half', () => {
+    for (const text of ['x' + '😀'.repeat(2000), 'e\u0301'.repeat(2000)]) {
+      const chunks = chunkBlocks([{ kind: 'text', lines: [{ text, page: 1, bbox: null }] }]);
+      for (const c of chunks) {
+        expect(Buffer.from(c.content).toString()).toBe(c.content);
+        expect(c.content.startsWith('\u0301')).toBe(false);
+      }
+      expect(chunks.map((c) => c.content).join('')).toBe(text);
+    }
+  });
+});
