@@ -89,7 +89,7 @@ async function supportedOnly(model: ChatModel, question: string, claims: Verifie
 }
 
 const describe = (p: Passage): Omit<StoredCitation, 'quote' | 'highlights' | 'page'> => ({
-  documentId: p.documentId, versionId: p.versionId, heading: p.heading, aiDirected: p.aiDirected,
+  documentId: p.documentId, versionId: p.versionId, version: p.version, heading: p.heading, aiDirected: p.aiDirected,
 });
 
 function asPassageCitation(p: Passage): StoredCitation {

@@ -39,6 +39,7 @@ Feature: Only the latest version answers
     And I have asked "How much annual leave?"
     When I replace "policy.txt" with "Employees receive 25 days of annual leave."
     Then that earlier answer is marked outdated
+    And its citation still says version 1
     And a follow-up question does not send "20 days" to the model
 
   Scenario: A replacement that cannot be read does not silently bring the old one back

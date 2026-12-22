@@ -9,7 +9,7 @@ import type { Scope } from './retrieve.js';
  * Stored answers hold ids, not document names, so a rename or deletion can never leave
  * a stale name behind. Names and "outdated" are worked out each time an answer is read.
  */
-export type StoredCitation = Omit<Citation, 'documentName' | 'version'> & { versionId: string };
+export type StoredCitation = Omit<Citation, 'documentName'> & { versionId: string };
 export type StoredAnswer = Pick<Answer, 'status' | 'withheldCount'> & {
   claims: { text: string; citations: StoredCitation[] }[];
   related: StoredCitation[];
@@ -76,14 +76,13 @@ export async function recentTurns(sql: Sql, conversation: string): Promise<Turn[
 }
 
 type MessageRow = { id: string; role: 'user' | 'assistant'; text: string | null; answer: StoredAnswer | null; created_at: Date };
-type SourceRow = { message_id: string; document_id: string; version_id: string; role: 'used' | 'excluded'; name: string; current: boolean; number: number | null };
+type SourceRow = { message_id: string; document_id: string; version_id: string; role: 'used' | 'excluded'; name: string; current: boolean };
 
 async function readMessages(sql: Sql, conversation: string): Promise<Message[]> {
   const { rows } = await sql.query<MessageRow>('SELECT id, role, text, answer, created_at FROM messages WHERE conversation_id = $1 ORDER BY seq', [conversation]);
   const sources = await sql.query<SourceRow>(
-    `SELECT s.message_id, s.document_id, s.version_id, s.role, d.name, d.current_version_id = s.version_id AS current, v.number
+    `SELECT s.message_id, s.document_id, s.version_id, s.role, d.name, d.current_version_id = s.version_id AS current
        FROM message_sources s JOIN messages m ON m.id = s.message_id JOIN documents d ON d.id = s.document_id
-       LEFT JOIN versions v ON v.id = s.version_id
       WHERE m.conversation_id = $1`,
     [conversation],
   );
@@ -98,8 +97,7 @@ function present(stored: StoredAnswer, sources: SourceRow[]): Answer {
   const used = new Map(sources.filter((s) => s.role === 'used').map((s) => [s.version_id, s]));
   const cite = ({ versionId, ...citation }: StoredCitation): Citation[] => {
     const source = used.get(versionId);
-    // version 0 means "an earlier one": its record was purged when the replacement became ready.
-    return source ? [{ ...citation, documentName: source.name, version: source.number ?? 0 }] : [];
+    return source ? [{ ...citation, documentName: source.name }] : [];
   };
   return {
     status: stored.status,

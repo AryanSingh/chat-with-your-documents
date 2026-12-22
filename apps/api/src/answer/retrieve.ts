@@ -7,7 +7,7 @@ export const CONTEXT_CHARS = 60_000;
 const CANDIDATES = 40;
 const TOP = 14;
 
-export type Passage = Source & { documentId: string; versionId: string; ordinal: number; page: number | null; aiDirected: boolean };
+export type Passage = Source & { documentId: string; versionId: string; version: number; ordinal: number; page: number | null; aiDirected: boolean };
 export type Scope = { ready: string[]; excluded: { documentId: string; versionId: string; name: string }[] };
 
 /** Splits the chosen documents into those we can search now and those we have to leave out. */
@@ -88,17 +88,17 @@ type Loaded = Passage & { id: string };
 
 async function load(sql: Sql, where: string, params: unknown[]): Promise<Loaded[]> {
   const { rows } = await sql.query<{
-    id: string; document_id: string; version_id: string; name: string; ordinal: number; heading: string | null;
+    id: string; document_id: string; version_id: string; number: number; name: string; ordinal: number; heading: string | null;
     content: string; lines: LineSpan[]; page_start: number; page_count: number | null; ai_directed: boolean;
   }>(
-    `SELECT c.id, d.id AS document_id, c.version_id, d.name, c.ordinal, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed
+    `SELECT c.id, d.id AS document_id, c.version_id, v.number, d.name, c.ordinal, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed
        FROM chunks c JOIN versions v ON v.id = c.version_id JOIN documents d ON d.current_version_id = v.id
       WHERE v.status = 'ready' AND ${where}
       ORDER BY d.name, d.id, c.ordinal`,
     params,
   );
   return rows.map((r, i) => ({
-    id: r.id, alias: `S${i + 1}`, documentId: r.document_id, versionId: r.version_id, documentName: r.name, ordinal: r.ordinal,
+    id: r.id, alias: `S${i + 1}`, documentId: r.document_id, versionId: r.version_id, version: r.number, documentName: r.name, ordinal: r.ordinal,
     heading: r.heading, content: r.content, lines: r.lines, page: r.page_count === null ? null : r.page_start, aiDirected: r.ai_directed,
   }));
 }

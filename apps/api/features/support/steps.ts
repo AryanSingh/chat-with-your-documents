@@ -184,6 +184,10 @@ Then('that earlier answer is marked outdated', async function (this: AppWorld) {
   const reply = (await history(this)).find((m) => m.role === 'assistant');
   assert.equal(reply?.role === 'assistant' && reply.answer.outdated, true);
 });
+Then('its citation still says version {int}', async function (this: AppWorld, version: number) {
+  const reply = (await history(this)).find((m) => m.role === 'assistant');
+  assert.equal(reply?.role === 'assistant' && reply.answer.claims[0]?.citations[0]?.version, version);
+});
 Then('that earlier answer says its source was deleted', async function (this: AppWorld) {
   const reply = (await history(this)).find((m) => m.role === 'assistant');
   assert.equal(reply?.role === 'assistant' && reply.answer.status, 'source_deleted');

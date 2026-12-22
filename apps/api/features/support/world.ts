@@ -25,7 +25,10 @@ BeforeAll(async () => {
   await admin.query(`CREATE DATABASE ${NAME}`);
   const url = new URL(ADMIN);
   url.pathname = NAME;
+  // Workers run in parallel and share one server, where the "app" role is common to every database.
+  await admin.query('SELECT pg_advisory_lock(1)');
   await migrate(url.toString(), 'app-test');
+  await admin.query('SELECT pg_advisory_unlock(1)');
   owner = new pg.Pool({ connectionString: url.toString() });
   url.username = 'app';
   url.password = 'app-test';
