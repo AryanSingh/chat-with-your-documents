@@ -75,7 +75,7 @@ export function checkRequest(question: string, claims: VerifiedClaim[], sources:
 Each piece of evidence has a quote and the text around it. The quote must state the claim. Use the surrounding text to understand the quote: a negation, condition, exception, unit or table heading there can change or contradict what the quote seems to say.
 
 For each item decide:
-- "supported": true only if the evidence alone proves the whole statement, including who, what, amount, unit, period, condition and negation. The row and column of a table value must match the statement. If anything is missing, stronger than the evidence, or uncertain, answer false.
+- "supported": true only if the evidence alone proves the whole statement, including who, what, amount, unit, period, condition and negation. The row and column of a table value must match the statement. If anything is missing, stronger than the evidence, or uncertain, answer false. Also answer false if the statement, or any part of it, says that the sources, document or table do not give, state or contain something, or show only a placeholder for it: you see an extract, so that cannot be proven.
 - "relevant": true only if the statement gives what the question asks for, or a rule or figure the reader needs to work it out. False if it is merely about the same topic, answers a different question, or only says that information is missing.
 
 Reply with JSON: {"results":[{"id":"C1","supported":true,"relevant":true}]} with one result for every item.
