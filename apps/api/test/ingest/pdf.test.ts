@@ -199,6 +199,19 @@ describe('PDF tables', () => {
     expect(lines).toContain('Year: Item 0 | On-budget Receipts: 10.5 | On-budget Outlays: 20.5 | On-budget Surplus: 30.5 | Debt: 40.5');
   });
 
+  it('keeps per-page totals that only look like page numbers, and still drops real page numbers', async () => {
+    const { pdf, regular } = await newDoc();
+    ['410', '975', '120'].forEach((due, i) => {
+      const page = pdf.addPage([595, 842]);
+      write(page, regular, `Statement for account ${'ABC'[i]} covering the monthly charges.`, 60, 300);
+      write(page, regular, `Closing balance due: ${due}`, 60, 800);
+      write(page, regular, `Acme Billing ${i + 7}`, 400, 820);
+    });
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join('\n');
+    for (const due of ['410', '975', '120']) expect(text).toContain(`Closing balance due: ${due}`);
+    expect(text).not.toContain('Acme Billing');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);

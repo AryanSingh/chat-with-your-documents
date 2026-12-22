@@ -2,13 +2,6 @@ import { rowText, type Row, type Rule, type Wall } from './geometry';
 
 export type Page = { number: number; width: number; height: number; rows: Row[]; rules: Rule[]; walls: Wall[] };
 
-/** Page numbers differ between pages; other digits may be data, so only these are ignored. */
-const key = (row: Row) =>
-  rowText(row)
-    .replace(/\bpage \d+(?: of \d+)?/i, 'page #')
-    .replace(/^\d+\b|\b\d+$/g, '#')
-    .concat(` @${Math.round(row.y / 4)}`);
-
 /** Rows in the top or bottom margin, set apart from the body. */
 function marginRows(page: Page): Row[] {
   return page.rows.filter((row, i) => {
@@ -21,14 +14,45 @@ function marginRows(page: Page): Row[] {
   });
 }
 
-/** Removes headers and footers that repeat on at least half of the pages. */
+type Seen = { row: Row; page: number; key: string; value: number };
+
+/** Each place in a line where a page number could stand, with the line's text around it. */
+function numbered(row: Row, page: number): Seen[] {
+  const text = rowText(row);
+  const at = ` @${Math.round(row.y / 4)}`;
+  return [/(\bpage )(\d+)/i, /^()(\d+)\b/, /\b()(\d+)$/].flatMap((pattern, n) => {
+    const match = pattern.exec(text);
+    if (!match) return [];
+    const start = match.index + match[1]!.length;
+    const key = `${n}:${text.slice(0, start)}#${text.slice(start + match[2]!.length)}${at}`;
+    return [{ row, page, key, value: Number(match[2]) }];
+  });
+}
+
+/**
+ * Removes headers and footers that repeat on at least half of the pages: the same words, or words
+ * whose one changing number counts up with the pages. Any other changing number may be data.
+ */
 export function dropRunningRows(pages: Page[]): void {
   if (pages.length < 2) return;
-  const seen = new Map<string, number>();
-  for (const page of pages) for (const k of new Set(marginRows(page).map(key))) seen.set(k, (seen.get(k) ?? 0) + 1);
   const needed = Math.max(2, Math.ceil(pages.length / 2));
-  for (const page of pages) {
-    const repeated = new Set(marginRows(page).filter((r) => (seen.get(key(r)) ?? 0) >= needed));
-    page.rows = page.rows.filter((r) => !repeated.has(r));
+  const margins = pages.flatMap((page, index) => marginRows(page).map((row) => ({ row, index })));
+  const groups = new Map<string, Seen[]>();
+  for (const { row, index } of margins) {
+    const exact = { row, page: index, key: `=${rowText(row)} @${Math.round(row.y / 4)}`, value: index };
+    for (const seen of [exact, ...numbered(row, index)]) {
+      const group = groups.get(seen.key);
+      if (group) group.push(seen);
+      else groups.set(seen.key, [seen]);
+    }
   }
+  const repeated = new Set<Row>();
+  for (const group of groups.values()) {
+    const offsets = new Set(group.map((s) => `${s.page}:${s.value - s.page}`));
+    // A page number has a neighbour one page away that is one higher or lower.
+    const counting = group.filter((s) => [-1, 1].some((d) => offsets.has(`${s.page + d}:${s.value - s.page}`)));
+    const found = group[0]!.key.startsWith('=') ? group : counting;
+    if (new Set(found.map((s) => s.page)).size >= needed) for (const s of found) repeated.add(s.row);
+  }
+  for (const page of pages) page.rows = page.rows.filter((r) => !repeated.has(r));
 }
