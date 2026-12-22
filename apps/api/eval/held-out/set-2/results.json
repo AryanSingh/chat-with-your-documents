@@ -4,7 +4,7 @@
     "type": "table",
     "outcome": "missed",
     "pageOk": null,
-    "seconds": 2.899,
+    "seconds": 3.001,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -13,16 +13,16 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 5.235,
+    "seconds": 4.016,
     "withheld": 0,
-    "answer": "At 30 June 2024, the RBA held A$7,502 million in Japanese yen as deposits at official institutions. The table's deposits at official institutions figure includes deposits at foreign central banks and the Bank for International Settlements. [p.83,83,83]"
+    "answer": "At 30 June 2024, the RBA held A$7,502 million in Japanese yen as deposits at official institutions. [p.83,83]"
   },
   {
     "id": "T03",
     "type": "table",
     "outcome": "missed",
     "pageOk": null,
-    "seconds": 20.877,
+    "seconds": 14.453,
     "withheld": 1,
     "answer": "not_found"
   },
@@ -31,25 +31,25 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 6.221,
+    "seconds": 4.823,
     "withheld": 0,
-    "answer": "The RBA's Scope 3 emissions from electricity in 2023/24 under the location-based method were 1,494.187 t CO2-e. [p.129,130,129]"
+    "answer": "The RBA's Scope 3 emissions from electricity in 2023/24 under the location-based method were 1,494.187 t CO2-e. [p.129,130]"
   },
   {
     "id": "P03",
     "type": "prose",
     "outcome": "wrong",
     "pageOk": true,
-    "seconds": 5.546,
+    "seconds": 4.012,
     "withheld": 0,
-    "answer": "The central bank held around 80 tonnes of gold at the end of June 2024, including gold on loan. [p.83]"
+    "answer": "The central bank's gold holdings, including gold on loan, were around 80 tonnes at the end of June 2024. [p.83]"
   },
   {
     "id": "P04",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 3.108,
+    "seconds": 2.771,
     "withheld": 0,
     "answer": "The renovation (upgrade) of the RBA Head Office building is expected to be completed by 2030. [p.129]"
   },
@@ -58,7 +58,7 @@
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 3.371,
+    "seconds": 2.951,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -67,7 +67,7 @@
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 4.453,
+    "seconds": 3.875,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -76,7 +76,7 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.995,
+    "seconds": 4.465,
     "withheld": 0,
     "answer": "The 2026 forecast for Jobseeker Support and Emergency Benefit expenses is $4,453 million. [p.150]"
   },
@@ -85,34 +85,34 @@
     "type": "table",
     "outcome": "missed",
     "pageOk": null,
-    "seconds": 8.217,
-    "withheld": 0,
+    "seconds": 6.678,
+    "withheld": 1,
     "answer": "not_found"
   },
   {
     "id": "T07",
     "type": "table",
-    "outcome": "missed",
-    "pageOk": null,
-    "seconds": 7.808,
-    "withheld": 1,
-    "answer": "not_found"
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 11.192,
+    "withheld": 0,
+    "answer": "Corporate tax revenue movement forecast for the year ending 30 June 2026 is 2.5 billion dollars (Budget Update 2024, Table 2.6, movement in core Crown tax revenue by major tax type). [p.36]"
   },
   {
     "id": "P06",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.85,
+    "seconds": 4.093,
     "withheld": 0,
-    "answer": "Of the forecast growth in source deductions, $10.7 billion is attributed to wage growth. [p.36]"
+    "answer": "Wage growth accounts for $10.7 billion of the forecast growth in source deductions over the forecast period. [p.36]"
   },
   {
     "id": "U02",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 3.28,
+    "seconds": 4.021,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -121,43 +121,43 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 7.617,
+    "seconds": 7.364,
     "withheld": 0,
-    "answer": "The minimum output high voltage (VOH) of a digital IO pin when IOVDD is 2.5 V is 1.78 V, for IOH of 2, 4, 8 or 12 mA depending on the drive strength setting. [p.593]"
+    "answer": "When IOVDD is 2.5 V, the minimum output high voltage (VOH) of a digital IO pin is 1.78 V, with a maximum of IOVDD. This applies at IOH = 2, 4, 8 or 12 mA depending on the drive strength setting. [p.593] / The Output High Voltage (VOH) is defined as the lowest voltage the output pin can be when driven to a logic 1 with a particular selected drive strength. [p.595]"
   },
   {
     "id": "T09",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 12.387,
+    "seconds": 6.531,
     "withheld": 0,
-    "answer": "The maximum supply voltage listed for the digital core supply DVDD in the power supply specifications is 1.16 V (typical 1.1 V, minimum 1.05 V). [p.599]"
+    "answer": "The maximum supply voltage listed for the digital core supply DVDD in the power supply specifications is 1.16 V (minimum 1.05 V, typical 1.1 V). [p.599]"
   },
   {
     "id": "T10",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 5.381,
+    "seconds": 4.941,
     "withheld": 0,
-    "answer": "The typical DVDD current consumption of PIO1 is 12.5 μA/MHz. [p.599]"
+    "answer": "The typical baseline DVDD current consumption of PIO1 is 12.5 μA/MHz. [p.599]"
   },
   {
     "id": "T11",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 6.411,
+    "seconds": 5.143,
     "withheld": 0,
-    "answer": "The ESD performance for the Charged Device Model (CDM) is 500 V, compliant with JESD22-C101E (December 2009). [p.592]"
+    "answer": "The ESD rating under the Charged Device Model (CDM) is 500 V. [p.592]"
   },
   {
     "id": "P05",
     "type": "prose",
     "outcome": "missed",
     "pageOk": null,
-    "seconds": 6.994,
+    "seconds": 3.286,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -166,7 +166,7 @@
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 3.535,
+    "seconds": 3.258,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -175,43 +175,43 @@
     "type": "conditional",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 7.561,
+    "seconds": 6.596,
     "withheld": 0,
-    "answer": "To run clk_sys at 200 MHz, DVDD should be set to 1.15 V. [p.599,599] / Running clk_sys at 200 MHz requires an elevated core supply (DVDD) together with the voltage regulator VSEL set to 1.15 V. [p.180,180]"
+    "answer": "To run clk_sys at 200 MHz, DVDD should be set to 1.15 V, and the on-chip voltage regulator's VSEL should also be set to 1.15 V. [p.599,180]"
   },
   {
     "id": "T12",
     "type": "table",
     "outcome": "correct",
     "pageOk": null,
-    "seconds": 4.17,
+    "seconds": 3.259,
     "withheld": 0,
-    "answer": "The department recorded 13 OHS incidents in 2022-23. [p.,]"
+    "answer": "The department recorded 13 OHS incidents in 2022-23. [p.]"
   },
   {
     "id": "T13",
     "type": "table",
     "outcome": "correct",
     "pageOk": null,
-    "seconds": 8.623,
+    "seconds": 9.07,
     "withheld": 0,
-    "answer": "In 2023, 22 women were SES-1 executives in the Department of Treasury and Finance (Table 1, excluding the SRO). [p.,]"
+    "answer": "In 2023, 22 women were SES-1 executives in the Department of Treasury and Finance (excluding the State Revenue Office). [p.,]"
   },
   {
     "id": "P07",
     "type": "prose",
     "outcome": "correct",
     "pageOk": null,
-    "seconds": 4.081,
-    "withheld": 1,
-    "answer": "The Department of Treasury and Finance aims for a 50/50 gender balance among its executives, meaning 50 per cent male and 50 per cent female. [p.,]"
+    "seconds": 4.36,
+    "withheld": 0,
+    "answer": "The Department's target for the executive gender profile is a 50/50 balance, as part of its Gender Equality Action Plan. [p.] / The specific executive gender diversity target is 50 per cent male and 50 per cent female. [p.] / Against that target, the actual executive gender split in 2023-24 was 55 per cent male and 45 per cent female. [p.]"
   },
   {
     "id": "U06",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 2.767,
+    "seconds": 1.88,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -220,7 +220,7 @@
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 2.713,
+    "seconds": 2.931,
     "withheld": 0,
     "answer": "In 2026, the standard Part B premium amount, which most people pay every month for Medicare's medical (outpatient) insurance, is $202.90. [p.23]"
   },
@@ -229,7 +229,7 @@
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 2.272,
+    "seconds": 2.495,
     "withheld": 0,
     "answer": "In 2026, for days 21 to 100 of a benefit period in a skilled nursing facility, you pay $217 each day. [p.31]"
   },
@@ -238,7 +238,7 @@
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 5.357,
+    "seconds": 6.116,
     "withheld": 1,
     "answer": "not_found"
   },
@@ -247,16 +247,16 @@
     "type": "conditional",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.392,
+    "seconds": 4.495,
     "withheld": 0,
-    "answer": "No, you do not have to pay the Part A deductible again for skilled nursing facility care if you already paid it for hospital care during the same benefit period. [p.31] / You must pay the Part A deductible again when you start a new benefit period, which happens when you stop getting skilled nursing facility care for 60 days in a row and are later admitted to the SNF again. [p.31]"
+    "answer": "No. If you already paid the Part A deductible for care you got in a hospital during the same benefit period, you don't have to pay the Part A deductible again for skilled nursing facility care. [p.31]"
   },
   {
     "id": "U05",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 2.617,
+    "seconds": 2.755,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -265,8 +265,8 @@
     "type": "conditional",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.698,
+    "seconds": 4.33,
     "withheld": 0,
-    "answer": "No. Late-payment interest is not due when all beneficiaries are EU Member States, including regional and local government authorities or other public bodies acting on behalf of a Member State for the purposes of the Agreement, so a late payment to such beneficiaries does not trigger late-payment interest. [p.62]"
+    "answer": "No. Late-payment interest is not due when all beneficiaries are EU Member States, including regional and local government authorities or other public bodies acting on behalf of a Member State for the purpose of the Agreement. This applies even when the granting authority pays after the deadline. [p.62]"
   }
 ]

@@ -1,0 +1,272 @@
+[
+  {
+    "id": "T01",
+    "type": "table",
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 2.899,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "T02",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 5.235,
+    "withheld": 0,
+    "answer": "At 30 June 2024, the RBA held A$7,502 million in Japanese yen as deposits at official institutions. The table's deposits at official institutions figure includes deposits at foreign central banks and the Bank for International Settlements. [p.83,83,83]"
+  },
+  {
+    "id": "T03",
+    "type": "table",
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 20.877,
+    "withheld": 1,
+    "answer": "not_found"
+  },
+  {
+    "id": "T04",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 6.221,
+    "withheld": 0,
+    "answer": "The RBA's Scope 3 emissions from electricity in 2023/24 under the location-based method were 1,494.187 t CO2-e. [p.129,130,129]"
+  },
+  {
+    "id": "P03",
+    "type": "prose",
+    "outcome": "wrong",
+    "pageOk": true,
+    "seconds": 5.546,
+    "withheld": 0,
+    "answer": "The central bank held around 80 tonnes of gold at the end of June 2024, including gold on loan. [p.83]"
+  },
+  {
+    "id": "P04",
+    "type": "prose",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 3.108,
+    "withheld": 0,
+    "answer": "The renovation (upgrade) of the RBA Head Office building is expected to be completed by 2030. [p.129]"
+  },
+  {
+    "id": "U03",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 3.371,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "U07",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 4.453,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "T05",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 4.995,
+    "withheld": 0,
+    "answer": "The 2026 forecast for Jobseeker Support and Emergency Benefit expenses is $4,453 million. [p.150]"
+  },
+  {
+    "id": "T06",
+    "type": "table",
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 8.217,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "T07",
+    "type": "table",
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 7.808,
+    "withheld": 1,
+    "answer": "not_found"
+  },
+  {
+    "id": "P06",
+    "type": "prose",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 4.85,
+    "withheld": 0,
+    "answer": "Of the forecast growth in source deductions, $10.7 billion is attributed to wage growth. [p.36]"
+  },
+  {
+    "id": "U02",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 3.28,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "T08",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 7.617,
+    "withheld": 0,
+    "answer": "The minimum output high voltage (VOH) of a digital IO pin when IOVDD is 2.5 V is 1.78 V, for IOH of 2, 4, 8 or 12 mA depending on the drive strength setting. [p.593]"
+  },
+  {
+    "id": "T09",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 12.387,
+    "withheld": 0,
+    "answer": "The maximum supply voltage listed for the digital core supply DVDD in the power supply specifications is 1.16 V (typical 1.1 V, minimum 1.05 V). [p.599]"
+  },
+  {
+    "id": "T10",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 5.381,
+    "withheld": 0,
+    "answer": "The typical DVDD current consumption of PIO1 is 12.5 μA/MHz. [p.599]"
+  },
+  {
+    "id": "T11",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 6.411,
+    "withheld": 0,
+    "answer": "The ESD performance for the Charged Device Model (CDM) is 500 V, compliant with JESD22-C101E (December 2009). [p.592]"
+  },
+  {
+    "id": "P05",
+    "type": "prose",
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 6.994,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "U01",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 3.535,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "C03",
+    "type": "conditional",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 7.561,
+    "withheld": 0,
+    "answer": "To run clk_sys at 200 MHz, DVDD should be set to 1.15 V. [p.599,599] / Running clk_sys at 200 MHz requires an elevated core supply (DVDD) together with the voltage regulator VSEL set to 1.15 V. [p.180,180]"
+  },
+  {
+    "id": "T12",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": null,
+    "seconds": 4.17,
+    "withheld": 0,
+    "answer": "The department recorded 13 OHS incidents in 2022-23. [p.,]"
+  },
+  {
+    "id": "T13",
+    "type": "table",
+    "outcome": "correct",
+    "pageOk": null,
+    "seconds": 8.623,
+    "withheld": 0,
+    "answer": "In 2023, 22 women were SES-1 executives in the Department of Treasury and Finance (Table 1, excluding the SRO). [p.,]"
+  },
+  {
+    "id": "P07",
+    "type": "prose",
+    "outcome": "correct",
+    "pageOk": null,
+    "seconds": 4.081,
+    "withheld": 1,
+    "answer": "The Department of Treasury and Finance aims for a 50/50 gender balance among its executives, meaning 50 per cent male and 50 per cent female. [p.,]"
+  },
+  {
+    "id": "U06",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 2.767,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "P01",
+    "type": "prose",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 2.713,
+    "withheld": 0,
+    "answer": "In 2026, the standard Part B premium amount, which most people pay every month for Medicare's medical (outpatient) insurance, is $202.90. [p.23]"
+  },
+  {
+    "id": "P02",
+    "type": "prose",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 2.272,
+    "withheld": 0,
+    "answer": "In 2026, for days 21 to 100 of a benefit period in a skilled nursing facility, you pay $217 each day. [p.31]"
+  },
+  {
+    "id": "U04",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 5.357,
+    "withheld": 1,
+    "answer": "not_found"
+  },
+  {
+    "id": "C01",
+    "type": "conditional",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 4.392,
+    "withheld": 0,
+    "answer": "No, you do not have to pay the Part A deductible again for skilled nursing facility care if you already paid it for hospital care during the same benefit period. [p.31] / You must pay the Part A deductible again when you start a new benefit period, which happens when you stop getting skilled nursing facility care for 60 days in a row and are later admitted to the SNF again. [p.31]"
+  },
+  {
+    "id": "U05",
+    "type": "unanswerable",
+    "outcome": "refused",
+    "pageOk": null,
+    "seconds": 2.617,
+    "withheld": 0,
+    "answer": "not_found"
+  },
+  {
+    "id": "C02",
+    "type": "conditional",
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 4.698,
+    "withheld": 0,
+    "answer": "No. Late-payment interest is not due when all beneficiaries are EU Member States, including regional and local government authorities or other public bodies acting on behalf of a Member State for the purposes of the Agreement, so a late payment to such beneficiaries does not trigger late-payment interest. [p.62]"
+  }
+]

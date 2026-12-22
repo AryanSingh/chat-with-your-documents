@@ -2,36 +2,36 @@
   {
     "id": "T01",
     "type": "table",
-    "outcome": "missed",
-    "pageOk": null,
-    "seconds": 10.016,
-    "withheld": 1,
-    "answer": "not_found"
+    "outcome": "correct",
+    "pageOk": true,
+    "seconds": 5.336,
+    "withheld": 0,
+    "answer": "In 2009, 2,103 thousand persons (2.103 million) were employed in agriculture, according to the civilian labor force table (Table B–22), which lists employment in thousands of persons aged 16 and over. [p.444,444]"
   },
   {
     "id": "T02",
     "type": "table",
-    "outcome": "correct",
-    "pageOk": true,
-    "seconds": 11.112,
-    "withheld": 0,
-    "answer": "In March 2023 (seasonally adjusted), 99,582 thousand persons, or 99.582 million, were not in the labor force. [p.444,444]"
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 10.619,
+    "withheld": 1,
+    "answer": "not_found"
   },
   {
     "id": "T03",
     "type": "table",
-    "outcome": "correct",
-    "pageOk": true,
-    "seconds": 6.538,
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 3.033,
     "withheld": 0,
-    "answer": "In 2010, average hourly earnings in current dollars for all employees in private nonagricultural industries were 22.56. [p.453]"
+    "answer": "not_found"
   },
   {
     "id": "T04",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 3.985,
+    "seconds": 3.699,
     "withheld": 0,
     "answer": "For production and nonsupervisory employees in 2021, average weekly earnings in 1982–84 dollars were 333.90. [p.453]"
   },
@@ -40,61 +40,61 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 5.572,
+    "seconds": 5.662,
     "withheld": 0,
-    "answer": "Off-budget federal outlays in fiscal year 2009 were 517.0 billion dollars. [p.469,469]"
+    "answer": "Off-budget federal outlays in fiscal year 2009 were 517.0 billions of dollars. [p.469,469]"
   },
   {
     "id": "T06",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.952,
+    "seconds": 4.346,
     "withheld": 0,
-    "answer": "Federal debt held by the public at the end of fiscal year 2012 was 11,281.1 billions of dollars. [p.469,469]"
+    "answer": "Federal debt held by the public at the end of fiscal year 2012 was 11,281.1 billion dollars. [p.469,469,469]"
   },
   {
     "id": "T07",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 7.873,
+    "seconds": 5.947,
     "withheld": 0,
-    "answer": "The 10-year U.S. Treasury constant maturities yield for 2009 is listed as 3.26 percent per annum in Table B-42. [p.465,465]"
+    "answer": "The 10-year Treasury constant maturities yield for 2009 is listed in Table B–42 as 3.26 percent per annum. [p.465,465]"
   },
   {
     "id": "T08",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 7.122,
+    "seconds": 6.678,
     "withheld": 0,
-    "answer": "India's real GDP growth rate in 2022 was 7.2 percent in the international comparison table (Table B-61, Growth rates in real gross domestic product by area and country, 2005–2024). [p.486]"
+    "answer": "India's real GDP growth rate in 2022 was 7.2 percent, according to the international comparison table (Table B–61, Growth rates in real gross domestic product by area and country). [p.486]"
   },
   {
     "id": "P09",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 5.87,
+    "seconds": 4.911,
     "withheld": 0,
-    "answer": "The gauge that briefly spiked in March 2023 to its highest level since the 2008 financial crisis is the MOVE index, a measure of expected future Treasury rate volatility. [p.102,102]"
+    "answer": "The MOVE index, a measure of expected future Treasury rate volatility, temporarily spiked in March 2023 to its highest level since the peak of the financial crisis in 2008. [p.102,102] / The MOVE index measures the implied yield volatility of a basket of one-month options on 2-year, 5-year, 10-year, and 30-year Treasury securities. [p.98]"
   },
   {
     "id": "P10",
     "type": "prose",
-    "outcome": "correct",
-    "pageOk": true,
-    "seconds": 7.628,
-    "withheld": 0,
-    "answer": "The quits rate reached an all-time high of 3 percent in the spring of 2022, according to the Job Openings and Labor Turnover Survey (JOLTS) data cited in the report. [p.77]"
+    "outcome": "missed",
+    "pageOk": null,
+    "seconds": 9.58,
+    "withheld": 1,
+    "answer": "not_found"
   },
   {
     "id": "U01",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 2.555,
+    "seconds": 2.168,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -103,7 +103,7 @@
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 3.859,
+    "seconds": 2.328,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -112,7 +112,7 @@
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 5.004,
+    "seconds": 1.999,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -121,25 +121,25 @@
     "type": "multi",
     "outcome": "correct",
     "pageOk": null,
-    "seconds": 7.388,
+    "seconds": 10.693,
     "withheld": 0,
-    "answer": "The civilian unemployment rate for 2009 was 9.3 percent (unemployment rate, civilian workers). [p.444] / Total federal outlays for fiscal year 2009 were 3,517.7 billion dollars. [p.469,469]"
+    "answer": "The civilian unemployment rate for 2009 was 9.3 (unemployment rate, civilian workers, annual figure). [p.444] / Total federal outlays for fiscal year 2009 were 3,517.7 billion dollars. [p.469,469]"
   },
   {
     "id": "T09",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 3.832,
+    "seconds": 4.791,
     "withheld": 0,
-    "answer": "For 2024, the completed phaseout amount of the earned income credit for married taxpayers filing a joint return with two qualifying children is $62,688. [p.9]"
+    "answer": "For 2024, the completed phaseout amount of the earned income credit for married taxpayers filing a joint return with two qualifying children is $62,688. [p.9,8]"
   },
   {
     "id": "T10",
     "type": "table",
     "outcome": "missed",
     "pageOk": null,
-    "seconds": 7.647,
+    "seconds": 7.836,
     "withheld": 1,
     "answer": "not_found"
   },
@@ -148,43 +148,43 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.447,
+    "seconds": 3.618,
     "withheld": 0,
-    "answer": "For taxable years beginning in 2024, the alternative minimum tax exemption for married individuals filing separate returns is completely phased out at a complete phaseout amount of $875,950. [p.11,11]"
+    "answer": "For 2024, the alternative minimum tax exemption for married individuals filing separate returns is completely phased out at a complete phaseout amount of $875,950. [p.11,11]"
   },
   {
     "id": "U02",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 8.704,
+    "seconds": 3.194,
     "withheld": 0,
     "answer": "not_found"
   },
   {
     "id": "U03",
     "type": "unanswerable",
-    "outcome": "wrong",
+    "outcome": "refused",
     "pageOk": null,
-    "seconds": 7.185,
-    "withheld": 0,
-    "answer": "The sources do not give the 2025 standard deduction for heads of household. The figure they give is for taxable years beginning in 2024: $21,900. [p.12,12]"
+    "seconds": 5.235,
+    "withheld": 1,
+    "answer": "not_found"
   },
   {
     "id": "C01",
     "type": "conditional",
     "outcome": "wrong",
     "pageOk": true,
-    "seconds": 6.973,
+    "seconds": 9.45,
     "withheld": 0,
-    "answer": "For 2024, the standard deduction for a teenager who may be claimed as a dependent by another taxpayer cannot exceed the greater of $1,300 or the sum of $450 and the individual's earned income. With $2,000 of earned income from a job, the limit is therefore the greater of $1,300 or $450 plus $2,000. [p.12]"
+    "answer": "For 2024, a teenager who may be claimed as a dependent by another taxpayer has a standard deduction capped at the greater of $1,300 or the sum of $450 and the individual's earned income. With $2,000 of earned income, the cap is $450 plus $2,000, which is larger than $1,300, so the largest standard deduction is $450 plus the earned income. [p.12]"
   },
   {
     "id": "M02",
     "type": "multi",
     "outcome": "wrong",
     "pageOk": null,
-    "seconds": 6.192,
+    "seconds": 6.032,
     "withheld": 0,
     "answer": "The 2024 annual gift tax exclusion is $18,000 per recipient: for calendar year 2024, the first $18,000 of gifts to any person (other than gifts of future interests in property) are not included in the total amount of taxable gifts. [p.19] / The FEGLI Option A coverage amount is $10,000. [p.6]"
   },
@@ -193,70 +193,70 @@
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.52,
+    "seconds": 4.292,
     "withheld": 0,
-    "answer": "An annuitant who chose the 50 Percent Reduction pays $1.0350 monthly for each $1,000 of Basic Insurance Amount until the month after their 65th birthday. [p.52,52]"
+    "answer": "An annuitant who elected 50 Percent Reduction for Basic insurance pays $1.0350 monthly for each $1,000 of Basic Insurance Amount until the month after their 65th birthday. [p.52]"
   },
   {
     "id": "T13",
     "type": "table",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 8.158,
+    "seconds": 6.349,
     "withheld": 0,
-    "answer": "The biweekly cost of one multiple of Option C coverage for an employee aged 55 through 59, which includes a 57-year-old, is $1.48. These are the current rates and may change in future years. [p.57,57,57]"
+    "answer": "For an employee aged 57, which falls in the 55 through 59 age range, the biweekly cost per multiple of Option C coverage is $1.48. [p.57,57]"
   },
   {
     "id": "T14",
     "type": "table",
-    "outcome": "missed",
-    "pageOk": null,
-    "seconds": 11.672,
-    "withheld": 1,
-    "answer": "not_found"
+    "outcome": "wrong",
+    "pageOk": true,
+    "seconds": 14.293,
+    "withheld": 2,
+    "answer": "For a compensationer who elected No Reduction, the Government contribution does not extend to the extra premium, and the extra premium is withheld for life unless the coverage is cancelled or changed to 75 Percent Reduction. [p.54,53]"
   },
   {
     "id": "P05",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 2.692,
-    "withheld": 0,
-    "answer": "No, you cannot borrow money against FEGLI federal group life insurance, because FEGLI is group term life insurance that does not build up cash value and loans are not available against it. [p.6]"
+    "seconds": 4.023,
+    "withheld": 1,
+    "answer": "No, you cannot take a loan against FEGLI federal group life insurance. [p.6,25]"
   },
   {
     "id": "P06",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.375,
+    "seconds": 7.585,
     "withheld": 1,
-    "answer": "An employee living in the US has 31 days after receiving the notice to return their completed notice (their choice) to the employing office. The 45-day period applies only to employees who live overseas. [p.64]"
+    "answer": "An employee living in the US whose pay is insufficient for FEGLI premium withholdings must return the completed notice with their choice to the employing office within 31 days after receiving the notice. [p.64,65]"
   },
   {
     "id": "C02",
     "type": "conditional",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 8.496,
-    "withheld": 0,
-    "answer": "Accidental death benefits would not be paid, because AD&D benefits are excluded when the death results from driving a vehicle while intoxicated, as defined by the laws of the jurisdiction where the vehicle was being operated. [p.35,35] / Regular Basic life insurance is still payable after such a death, because Basic insurance is payable when you die regardless of the cause, even if accidental death benefits are not payable. [p.35,183]"
+    "seconds": 6.23,
+    "withheld": 1,
+    "answer": "Regular Basic life insurance is still payable when the employee dies, regardless of the cause of death, even though accidental death benefits are not payable. [p.35]"
   },
   {
     "id": "M01",
     "type": "multi",
     "outcome": "correct",
-    "pageOk": false,
-    "seconds": 6.441,
+    "pageOk": true,
+    "seconds": 7.782,
     "withheld": 0,
-    "answer": "The FEGLI living benefit requires a life expectancy of nine months or less. The viatical settlement tax law sets a higher threshold: to be considered terminally ill, a person's life expectancy can be no more than 24 months. [p.14,162] / The FEGLI living benefit limit is nine months, while the viatical settlement tax law limit for being considered terminally ill is 24 months, so the tax law's threshold is longer than the living benefit's. [p.14,162]"
+    "answer": "A FEGLI living benefit requires a diagnosis of terminal illness with a life expectancy of 9 months or less, so the living-benefit limit is 9 months. [p.173] / Under the federal viatical settlement tax law, a person is considered terminally ill only if life expectancy is no more than 24 months, so the tax-law limit is 24 months. [p.162] / The two limits differ: the viatical settlement tax law's terminally ill threshold (24 months) is longer than the 9-month life-expectancy limit for electing a FEGLI living benefit. [p.173,162]"
   },
   {
     "id": "P01",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 3.504,
+    "seconds": 5.458,
     "withheld": 0,
     "answer": "The landlord must have snow removal completed no later than 5:00 AM, without exception. [p.55]"
   },
@@ -265,52 +265,52 @@
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 7.025,
+    "seconds": 10.555,
     "withheld": 0,
-    "answer": "The lease template states that the lessor must repaint common areas at least every three years, but this is an optional sub-paragraph that applies only if the client confirms the need for cyclical repainting. [p.56]"
+    "answer": "The lessor must repaint common areas at least every three years. [p.56] / This three-year common-area repainting requirement is an optional sub-paragraph that applies only if the client confirms the need for cyclical repainting. [p.56]"
   },
   {
     "id": "U06",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 3.615,
-    "withheld": 0,
+    "seconds": 6.607,
+    "withheld": 1,
     "answer": "not_found"
   },
   {
     "id": "U07",
     "type": "unanswerable",
-    "outcome": "wrong",
+    "outcome": "refused",
     "pageOk": null,
-    "seconds": 7.187,
-    "withheld": 0,
-    "answer": "The sources give no actual dollar figure for annual shell rent per RSF. The lease defines firm-term shell rent as the firm-term rate per RSF multiplied by the RSF stated under Paragraph 1.01, and that rate appears only as the placeholder $XX. [p.10] / For the non-firm term, shell rent is likewise defined as the non-firm-term rate per RSF multiplied by the RSF stated under Paragraph 1.01, with that rate shown only as the placeholder $XX. [p.10]"
+    "seconds": 7.099,
+    "withheld": 1,
+    "answer": "not_found"
   },
   {
     "id": "P03",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 4.309,
+    "seconds": 3.721,
     "withheld": 0,
-    "answer": "For DRAM, the device must remain without power for a period of at least five minutes to meet the Clear/Purge method. [p.49] / For DRAM Clear/Purge, the method is to power off the device containing DRAM, remove it from the power source, and remove the battery if battery backed, or alternatively remove the DRAM from the device; in either case the DRAM must remain without power for at least five minutes. [p.49,49]"
+    "answer": "For DRAM, the Clear/Purge procedure requires that the DRAM remain without power for a period of at least five minutes, whether the device is powered off and the DRAM is left in place or the DRAM is removed from the device. [p.49,49]"
   },
   {
     "id": "P04",
     "type": "prose",
     "outcome": "correct",
     "pageOk": true,
-    "seconds": 5.282,
+    "seconds": 5.712,
     "withheld": 0,
-    "answer": "At least 20 % of sanitized media, counted by number of media items sanitized, should be selected at random for secondary verification using a different verification tool from a separate developer. [p.30,30,30]"
+    "answer": "At least 20 % of sanitized media, counted by number of media items sanitized, should be verified in a secondary verification, using a different verification tool from a separate developer. [p.30,31,30]"
   },
   {
     "id": "U08",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 4.228,
+    "seconds": 4.3,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -319,25 +319,25 @@
     "type": "prose",
     "outcome": "correct",
     "pageOk": null,
-    "seconds": 4.136,
+    "seconds": 5.337,
     "withheld": 0,
-    "answer": "The supplier must keep full and accurate records and accounts on everything to do with the Contract for 7 years after the date of expiry or termination of the Contract, in accordance with the UK GDPR or the EU GDPR as the context requires. [p.]"
+    "answer": "The supplier must keep its full and accurate records and accounts on everything to do with the contract for 7 years after the date of expiry or termination of the contract, in accordance with the UK GDPR or the EU GDPR as the context requires. [p.]"
   },
   {
     "id": "P08",
     "type": "prose",
-    "outcome": "missed",
+    "outcome": "correct",
     "pageOk": null,
-    "seconds": 3.52,
-    "withheld": 1,
-    "answer": "not_found"
+    "seconds": 3.106,
+    "withheld": 0,
+    "answer": "If there is a dispute between the Parties, their senior representatives who have authority to settle the dispute must meet in good faith to resolve it by commercial negotiation within 28 days of a written request from the other Party. [p.]"
   },
   {
     "id": "U09",
     "type": "unanswerable",
     "outcome": "refused",
     "pageOk": null,
-    "seconds": 4.981,
+    "seconds": 3.218,
     "withheld": 0,
     "answer": "not_found"
   },
@@ -346,17 +346,17 @@
     "type": "unanswerable",
     "outcome": "wrong",
     "pageOk": null,
-    "seconds": 9.779,
+    "seconds": 4.128,
     "withheld": 0,
-    "answer": "The total price the Buyer agreed to pay is the Charges, defined as the charges for the Deliverables as specified in the Order Form. No specific total amount is stated in the provided text. [p.] / The Supplier must invoice the Buyer for the charges set out in the Order Form in exchange for the Deliverables. [p.] / The Charges exclude VAT, which is payable on provision of a valid VAT invoice, and include all costs and expenses connected with the supply of Deliverables. [p.,]"
+    "answer": "The sources do not state a total price the Buyer has agreed to pay under this contract. The Charges are defined as the charges for the Deliverables as specified in the Order Form, and the Order Form's Charges row only says they are set out in a placeholder section, Annex 3 or the Supplier's tender, with no amount filled in. [p.,]"
   },
   {
     "id": "C03",
     "type": "conditional",
     "outcome": "correct",
     "pageOk": null,
-    "seconds": 10.838,
+    "seconds": 19.426,
     "withheld": 0,
-    "answer": "Yes, on these facts the Supplier may terminate. The Supplier can terminate if the Buyer fails to pay an undisputed invoiced sum that is worth over the lower of 10% of the total Contract value or £1,000, within 30 days of the date of the reminder notice. A £600 invoice on a £5,000 contract is over the lower of those two amounts, and the 31 days have passed beyond the 30-day period. [p.,] / The Supplier's termination right depends on the invoice being undisputed. Disputed amounts are resolved under the dispute resolution procedure, and the Supplier must not suspend the provision of Deliverables unless it is entitled to terminate for failure to pay undisputed sums under clause 11.6. [p.]"
+    "answer": "The Supplier may terminate if the Buyer fails to pay an undisputed invoiced sum that is due and worth over 10% of the total Contract value or £1,000, whichever is the lower, within 30 days of the date of the reminder notice. On these facts, the Supplier may terminate only if the £600 invoice is over that threshold, which depends on whether it exceeds the lower of 10% of the £5,000 total Contract value and £1,000. [p.] / The termination right is tied to non-payment within 30 days of the reminder notice, so an invoice still unpaid after that period falls within the trigger, provided the other conditions are met. [p.]"
   }
 ]

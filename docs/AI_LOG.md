@@ -25,7 +25,7 @@ Measuring each stage separately showed that the right page had reached the model
 
 4. My own checks threw away correct answers whose quote skipped the middle cells of a table row.
 
-After these fixes the same set gave 24 of 30. Because it had been studied, that number proves little, so a second set was written and run once: 18 of 23 correct, none wrong, all 7 unanswerable questions refused.
+After these fixes the same set gave 23 to 24 of 30. Because it had been studied, that number proves little, so a second set was written and run once: 18 of 23 correct, none wrong, all 7 unanswerable questions refused.
 
 The lesson: tests written by the same mind as the code share its blind spots. The held-out set did what more unit tests could not.
 
@@ -50,6 +50,7 @@ A claim that the Supplier *is* liable, quoting the second line, passed the code 
 | The scoring script marked "517.0" wrong because the key said "517". | Reading every answer marked wrong instead of trusting the total | `da8b70f` |
 | The app said "the sources do not give this figure" after reading only an extract. | Reading the answers to unanswerable questions | `7b9f96d` |
 | Reading a 615-page PDF took 39 seconds and a third of the time limit, on a fast server. | Uploading one to the Docker build and watching the clock | `8d7fe0c` |
+| "The rent for 12 Mill Lane is 900 EUR" was withheld because the quote did not contain the 12. The AI's first fix, a better prompt and a second try, helped in 1 of 10 runs. | Using the finished app, after the evaluation had passed; then asking the same question ten times | `ff26b1d` |
 | The model added remarks such as "the table gives no unit". No quote can prove that, so correct answers were withheld in 2 of 10 runs. | Repeating one flaky question ten times | `3da0b6d` |
 | Citations of a replaced document said "version 0". | Reading the web code against the API | `ad7f689` |
 | A line made only of dots crashed table detection. | An arXiv paper | `c7c0eed` |

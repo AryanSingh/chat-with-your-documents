@@ -91,21 +91,23 @@ The scenarios in [`apps/api/features`](apps/api/features) were written before th
 
 Two sets of real public documents (annual reports, budgets, a lease, contracts, benefits handbooks, a 615-page chip datasheet), with questions written by an agent that was told not to read the code. Model: `claude-haiku-5-5`.
 
-| | Set 2: unseen, run once | Set 1: used to find bugs |
-|---|---|---|
-| Correct, of the answerable questions | **18 of 23** | 24 of 30 (first run: 13) |
-| "Not found" although the answer was there | 5 | 4 |
-| Wrong or incomplete answers | **0** | 2 |
-| Questions without an answer, correctly refused | **7 of 7** | 7 of 10 |
-| Right page cited, where the key names a page | 15 of 15 | 21 of 22 |
+| | Set 2, first run | Set 2, final code | Set 1, final code |
+|---|---|---|---|
+| Correct, of the answerable questions | **18 of 23** | 19 of 23 | 23 of 30 (first run: 13) |
+| "Not found" although the answer was there | 5 | 4 | 4 |
+| Incomplete or off-target answers | 0 | 0 | 3 |
+| Answers stating a false fact | **0** | 0 | 0 |
+| Questions without an answer, correctly refused | **7 of 7** | 7 of 7 | 9 of 10 |
+| Right page cited, where the key names a page | 15 of 15 | 16 of 16 | 21 of 21 |
 
-Set 2 is the fair number: nothing was changed in response to it. Set 1 was run, studied and fixed against, so it only shows progress.
+**Set 2, first run is the fair number**: the app had never seen those documents. Set 1 was studied and fixed against, so it only shows progress.
 
-- The script scored set 2 as 17 correct and 1 wrong. I corrected one by hand: it did not accept "80 tonnes" for the key "80" and "tonne".
-- On set 1, one of the two is a subtraction the app will not do, and the other gives the rule without working out the result. The three answers to unanswerable questions said that the document does not give the figure. The app cannot know that from an extract, so such statements are now rejected.
-- Four of the five misses in set 2 are table questions. That is where I would work next.
-- 53 answerable questions is a small sample. Zero wrong answers here does not mean zero in general.
-- After the set 2 run I made file reading faster. The extracted text is identical on all 18 test documents. Search vectors differ very slightly (median similarity 0.998 on the one document I compared). I did not run set 2 again.
+- After the first run of set 2 I changed two things: faster file reading, and a fix for numbers that a quote leaves out, found with a lease of my own. Nothing was changed because of a set 2 result, and both runs are published.
+- The script counts one set 2 answer as wrong in each run. I corrected it by hand: it does not accept "80 tonnes" for the key "tonne".
+- Two of the three incomplete answers on set 1 give the right figures but do not add or subtract them, by design. The third talks around the question.
+- The app reads an extract, so it should never say that a document does not contain something. The check rejects most such statements, but one got through on set 1.
+- Most misses are table questions. That is where I would work next.
+- 53 answerable questions is a small sample, and answers vary a little between runs. Zero false facts here does not mean zero in general.
 - Questions, document sources and every answer are in [`apps/api/eval/held-out`](apps/api/eval/held-out).
 
 A 615-page PDF takes about a minute and a half to become searchable on an 8-core server, and longer on a laptop.
