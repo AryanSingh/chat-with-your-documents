@@ -4,7 +4,7 @@
   {"id":"T3","docs":["financial.pdf"],"question":"What was the gain on disposal in the three months of 2023?","type":"table","answerable":true,"expected":["12"],"page":1},
   {"id":"T4","docs":["multipage-table.pdf"],"question":"What was Q3 revenue for region R-3?","type":"table","answerable":true,"expected":["8,596"],"forbidden":["9,677","7,983"],"page":1},
   {"id":"T5","docs":["wrapped-cells.pdf"],"question":"How quickly must we publish the post-incident review?","type":"table","answerable":true,"expected":["10"],"forbidden":["90"],"page":1},
-  {"id":"T6","docs":["travel-policy.docx"],"question":"What is the hotel limit for a director?","type":"table","answerable":true,"anyOf":[["75","not specified","blank","empty"]],"forbidden":["120"]},
+  {"id":"U5","docs":["travel-policy.docx"],"question":"What is the hotel limit for a director?","type":"blank cell","answerable":false},
   {"id":"P1","docs":["travel-policy.docx"],"question":"How long do I have to send in my expenses?","type":"prose","answerable":true,"expected":["30"]},
   {"id":"P2","docs":["long-report.pdf"],"question":"How large is the Osprey reserve?","type":"needle","answerable":true,"expected":["7,315"],"page":143},
   {"id":"U1","docs":["price-table.pdf"],"question":"How much does the Enterprise plan cost?","type":"unanswerable","answerable":false},

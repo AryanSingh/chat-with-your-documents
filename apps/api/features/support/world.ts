@@ -30,11 +30,13 @@ BeforeAll(async () => {
   await migrate(url.toString(), 'app-test');
   await admin.query('SELECT pg_advisory_unlock(1)');
   owner = new pg.Pool({ connectionString: url.toString() });
+  owner.on('error', () => undefined); // dropping the database at the end closes idle connections
   url.username = 'app';
   url.password = 'app-test';
   db = connect(url.toString());
 });
 AfterAll(async () => {
+  db.pool.removeAllListeners('error').on('error', () => undefined);
   await db.close();
   await owner.end();
   await admin.query(`DROP DATABASE ${NAME} WITH (FORCE)`);
