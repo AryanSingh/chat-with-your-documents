@@ -9,7 +9,7 @@
     "test": "npm test --workspaces --if-present",
     "bdd": "npm run bdd -w @app/api",
     "e2e": "npm run e2e -w @app/web",
-    "eval": "npm run eval -w @app/api"
+    "eval": "npm run eval -w @app/api --"
   },
   "devDependencies": { "typescript": "^5.9.0" }
 }
