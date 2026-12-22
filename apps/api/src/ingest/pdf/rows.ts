@@ -1,14 +1,36 @@
-import { isValue, union, type Item, type Row, type Segment } from './geometry';
+import { isValue, isYear, union, type Item, type Row, type Segment } from './geometry';
 
 const CURRENCY = /^[$€£¥₹]$/;
 const SUFFIX = /^(?:%|\))$/;
 
 /** Gap (in ems) beyond which two runs belong to different cells. Numbers are packed tighter than words. */
-const segmentGap = (a: string, b: string) => (isValue(a) && isValue(b) ? 0.45 : 0.9);
+const isCell = (text: string) => isValue(text) || isYear(text);
+const segmentGap = (a: string, b: string) => (isCell(a) && isCell(b) ? 0.45 : 0.9);
+
+const DOTS = /^[.·… ]+$/;
+
+/** Dot leaders are decoration, however they were drawn: a stretch of dot-only runs adding up to three or more. */
+function withoutLeaders(items: Item[]): Item[] {
+  const out: Item[] = [];
+  let dots: Item[] = [];
+  const flush = () => {
+    if (dots.map((d) => d.text).join('').replaceAll(' ', '').length < 3) out.push(...dots);
+    dots = [];
+  };
+  for (const item of items) {
+    if (DOTS.test(item.text)) dots.push(item);
+    else {
+      flush();
+      out.push(item);
+    }
+  }
+  flush();
+  return out;
+}
 
 function segmentsOf(items: Item[]): Segment[] {
   const out: Segment[] = [];
-  for (const item of [...items].sort((a, b) => a.x - b.x)) {
+  for (const item of withoutLeaders([...items].sort((a, b) => a.x - b.x))) {
     const last = out.at(-1);
     const gap = last ? item.x - last.x1 : Infinity;
     if (last && gap <= segmentGap(last.text, item.text) * Math.max(last.size, item.size)) {
@@ -29,7 +51,22 @@ function segmentsOf(items: Item[]): Segment[] {
       out.push({ ...segment, parts: [{ ...segment }] });
     }
   }
-  return attachSymbols(out);
+  return attachSymbols(out.flatMap(splitYears));
+}
+
+/**
+ * The PDF reader itself joins neighbouring year titles into one string ("2024 2025 2026").
+ * Years are all the same width, so their positions can be recovered by dividing it evenly.
+ */
+function splitYears(s: Segment): Segment[] {
+  const years = s.text.split(' ');
+  if (years.length < 2 || !years.every(isYear)) return [s];
+  const step = (s.x1 - s.x) / years.length;
+  return years.map((text, i) => {
+    const x = s.x + i * step;
+    const box: Segment['box'] = [s.box[0] + i * step, s.box[1], s.box[0] + (i + 1) * step, s.box[3]];
+    return { ...s, text, x, x1: x + step * 0.85, box, parts: undefined };
+  });
 }
 
 /** Statements print "$" and "%" far from the number. The number keeps its own x so columns stay narrow. */

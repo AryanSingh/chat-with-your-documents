@@ -17,7 +17,7 @@ function fitsInside(row: Row, x: number, x1: number): boolean {
 function titleBetween(row: Row, next: Row | undefined): boolean {
   if (!next || !multi(next) || next.y - row.y > 1.5 * next.size) return false;
   const s = row.segments[0]!;
-  return s.x1 - s.x < 0.3 * (next.segments.at(-1)!.x1 - next.segments[0]!.x) && next.segments.every((n) => !isValue(n.text));
+  return s.x1 - s.x < 0.5 * (next.segments.at(-1)!.x1 - next.segments[0]!.x) && next.segments.every((n) => !isValue(n.text));
 }
 
 /**

@@ -97,7 +97,8 @@ async function readPage(page: PdfPage, number: number): Promise<PageItems> {
   const glyphs = items.flatMap((item): Glyphs[] => {
     if (!('str' in item)) return [];
     const raw = sanitize(item.str).replace(/\s+/g, ' ');
-    const stripped = raw.replace(LEADERS, ' ');
+    // A run of nothing but dots is judged with its neighbours, when rows are built.
+    const stripped = /^[.·… ]+$/.test(raw) ? raw : raw.replace(LEADERS, ' ');
     const text = stripped.trim();
     if (!text) return [];
     const m = Util.transform(viewport.transform, item.transform) as number[];

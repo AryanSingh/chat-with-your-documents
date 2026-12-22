@@ -107,6 +107,19 @@ describe('PDF tables', () => {
     expect(lines).toContain('Variable: Real GDP | Median 2024: 2.0 | Median 2025: 2.1 | Range 2024: 1.8 | Range 2025: 2.6');
   });
 
+  it('ignores dot leaders drawn one dot at a time', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 40 }, { x: 400, align: 'right' }, { x: 470, align: 'right' }];
+    row(page, regular, columns, ['Household', '2022', '2023'], 80);
+    [['All', '77,540', '80,610'], ['Family', '99,250', '102,800']].forEach((cells, r) => {
+      row(page, regular, columns, cells, 100 + r * 14);
+      for (let x = 90; x < 340; x += 9) write(page, regular, '.', x, 100 + r * 14);
+    });
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('Household: Family | 2022: 99,250 | 2023: 102,800');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);
