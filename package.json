@@ -1,0 +1,15 @@
+{
+  "name": "chat-with-your-documents",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm test --workspaces --if-present",
+    "bdd": "npm run bdd -w @app/api",
+    "e2e": "npm run e2e -w @app/web",
+    "eval": "npm run eval -w @app/api"
+  },
+  "devDependencies": { "typescript": "^5.9.0" }
+}
