@@ -120,6 +120,19 @@ describe('PDF tables', () => {
     expect(lines).toContain('Household: Family | 2022: 99,250 | 2023: 102,800');
   });
 
+  it('keeps the total row above an outdented section title in the table', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 72 }, { x: 400, align: 'right' }, { x: 470, align: 'right' }];
+    row(page, regular, columns, ['All households', '131,400', '77,540'], 100);
+    write(page, regular, 'Type of Household', 53, 112);
+    row(page, regular, columns, ['Family', '84,330', '99,250'], 124);
+    row(page, regular, columns, ['Nonfamily', '47,100', '47,250'], 136);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('All households | 131,400 | 77,540');
+    expect(lines).toContain('Type of Household');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);

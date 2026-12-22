@@ -10,7 +10,8 @@ const multi = (row: Row) => row.segments.length > 1;
 /** Text lying within the table's width that is not a full paragraph line. */
 function fitsInside(row: Row, x: number, x1: number): boolean {
   const s = row.segments[0]!;
-  return s.x >= x - 2 && s.x1 <= x1 + 2 && s.x1 - s.x < 0.6 * (x1 - x);
+  // Section titles are often set a little to the left of the indented row labels.
+  return s.x >= x - 3 * s.size && s.x1 <= x1 + 2 && s.x1 - s.x < 0.6 * (x1 - x);
 }
 
 /** A short line set tightly above a row of cells: a column title on a line of its own. */
