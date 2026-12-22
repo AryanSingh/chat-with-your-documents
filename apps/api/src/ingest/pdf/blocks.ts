@@ -40,6 +40,9 @@ function startsWithGroupTitle(rows: Row[], i: number): boolean {
 }
 
 const CAPTION = /^(?:table|exhibit|schedule)\b|^[[(].*[\])]$/i;
+/** "All amounts in thousands", "Figures are in USD": a line that changes what every figure means. */
+const UNITS = /^\(?\s*(?:all )?(?:amounts?|figures|values|numbers|dollars|data)\b.*\b(?:in|are)\b|\b(?:in|of) (?:thousands|millions|billions)\b/i;
+const isCaption = (text: string) => CAPTION.test(text) || UNITS.test(text);
 
 /**
  * Removes the title lines just above a table from the text so far: "Table 3. ...", its units in
@@ -53,7 +56,7 @@ function takeCaption(blocks: Block[], first: Row): Line[] {
     const line = block && block.kind !== 'table' ? block.lines.at(-1) : undefined;
     if (!line?.bbox || line.page !== first.page || line.text.length > 160) break;
     const gap = top - line.bbox[3];
-    const title = CAPTION.test(line.text) || (block!.kind === 'heading' && !/[.:;]$/.test(line.text));
+    const title = isCaption(line.text) || (block!.kind === 'heading' && !/[.:;]$/.test(line.text));
     if (gap < -2 || gap > 3.5 * first.size || !title) break;
     caption.unshift(line);
     top = line.bbox[1];
@@ -78,7 +81,7 @@ function takeTitleRows(paragraph: Row[], table: Row[], page: Page): Row[] {
     // Either inside the drawn grid, or short text standing over the value columns, away from the margin.
     const boxed = page.walls.some((w) => w.y <= row.y - 0.3 * row.size && w.y1 >= row.y - 0.3 * row.size);
     const over = row.segments.every((s) => s.x > x + 0.15 * (x1 - x) && s.x1 <= x1 + 5 && s.x1 - s.x < 0.6 * (x1 - x));
-    if (!near || !(boxed || (over && !CAPTION.test(rowText(row))))) break;
+    if (!near || !(boxed || (over && !isCaption(rowText(row))))) break;
     taken.unshift(paragraph.pop()!);
     first = row;
   }

@@ -225,6 +225,26 @@ describe('PDF tables', () => {
     expect(text).not.toContain('|');
   });
 
+  it.each(['above', 'below'])('repeats a unit line %s the table title in every chunk', async (where) => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const title = 'Table 3. Revenue by region';
+    const unit = 'All amounts in thousands.';
+    write(page, regular, 'The figures for the year are set out in the table that follows.', 60, 50);
+    (where === 'above' ? [unit, title] : [title, unit]).forEach((text, i) => write(page, regular, text, 60, 80 + i * 14));
+    const columns: Column[] = [{ x: 60 }, { x: 300, align: 'right' }, { x: 420, align: 'right' }];
+    row(page, regular, columns, ['Region', '2023', '2024'], 115);
+    for (let i = 0; i < 80; i++) row(page, regular, columns, [`Region ${i}`, `${4200 + i}`, `${5200 + i}`], 130 + i * 8.5, 7);
+    const { chunks } = await ingest(await pdf.save(), 'pdf');
+    const tables = chunks.filter((c) => c.content.includes('Region 1'));
+    expect(chunks.filter((c) => c.content.includes('2023:')).length).toBeGreaterThan(1);
+    for (const c of chunks.filter((x) => x.content.includes('2023:'))) {
+      expect(c.content).toContain(unit);
+      expect(c.content).toContain(title);
+    }
+    expect(tables.length).toBeGreaterThan(0);
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);
