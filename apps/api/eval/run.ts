@@ -3,6 +3,7 @@
  *   npm run eval -- <folder with questions.json and docs/> [--url http://localhost:3000] [--only id,id]
  * A wrong answer and a missing answer are counted separately, because they are not equally bad.
  */
+import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -28,17 +29,17 @@ const { values, positionals } = parseArgs({
   options: { url: { type: 'string', default: 'http://localhost:3000' }, only: { type: 'string' }, out: { type: 'string' } },
 });
 const folder = path.resolve(process.env.INIT_CWD ?? '.', positionals[0] ?? 'apps/api/eval/sample');
-let cookie = '';
+type Account = { cookie: string };
 
-async function call<T>(method: string, route: string, body?: unknown): Promise<T> {
+async function call<T>(account: Account, method: string, route: string, body?: unknown): Promise<T> {
   const form = body instanceof FormData;
   const response = await fetch(`${values.url}/api${route}`, {
     method,
-    headers: { cookie, ...(body !== undefined && !form && { 'content-type': 'application/json' }) },
+    headers: { cookie: account.cookie, ...(body !== undefined && !form && { 'content-type': 'application/json' }) },
     ...(body !== undefined && { body: form ? body : JSON.stringify(body) }),
     signal: AbortSignal.timeout(1_800_000),
   });
-  cookie = response.headers.getSetCookie()[0]?.split(';')[0] ?? cookie;
+  account.cookie = response.headers.getSetCookie()[0]?.split(';')[0] ?? account.cookie;
   const text = await response.text();
   if (!response.ok) throw new Error(`${method} ${route}: ${response.status} ${text.slice(0, 200)}`);
   return JSON.parse(text) as T;
@@ -63,42 +64,55 @@ const all = Questions.parse(JSON.parse(await readFile(path.join(folder, 'questio
 const wanted = values.only?.split(',');
 const questions = wanted ? all.filter((q) => wanted.includes(q.id)) : all;
 
-await call('POST', '/auth/signup', { email: `eval-${Date.now()}@example.com`, password: 'evaluation-only-account' });
-const ids = new Map<string, string>();
-for (const name of new Set(questions.flatMap((q) => q.docs))) {
+type Result = { id: string; type: string; outcome: Outcome; pageOk: boolean | null; seconds: number; withheld: number; answer: string };
+
+/** One account per lead document, so documents run side by side without sharing anything. */
+async function runGroup(group: Question[]): Promise<Result[]> {
+  const account: Account = { cookie: '' };
+  await call(account, 'POST', '/auth/signup', { email: `eval-${randomUUID()}@example.com`, password: 'evaluation-only-account' });
+  const ids = new Map<string, string>();
+  for (const name of new Set(group.flatMap((q) => q.docs))) ids.set(name, await upload(account, name));
+
+  const results: Result[] = [];
+  for (const q of group) {
+    const started = Date.now();
+    let verdict: { outcome: Outcome; pageOk: boolean | null } = { outcome: 'error', pageOk: null };
+    let answer = '';
+    let withheld = 0;
+    try {
+      const { reply } = await call<AskResponse>(account, 'POST', '/ask', { question: q.question, documentIds: q.docs.map((d) => ids.get(d)) });
+      if (reply.role === 'assistant') {
+        verdict = judge(q, reply.answer);
+        withheld = reply.answer.withheldCount;
+        answer = reply.answer.claims.map((c) => `${c.text} [p.${c.citations.map((x) => x.page).join(',')}]`).join(' / ') || reply.answer.status;
+      }
+    } catch (error) {
+      answer = error instanceof Error ? error.message : 'failed';
+    }
+    results.push({ id: q.id, type: q.type, ...verdict, seconds: (Date.now() - started) / 1000, withheld, answer });
+    console.log(`${verdict.outcome.padEnd(8)} ${q.id} [${q.type}] ${q.question}\n         ${answer}${withheld ? ` (${withheld} withheld)` : ''}`);
+  }
+  return results;
+}
+
+async function upload(account: Account, name: string): Promise<string> {
   const form = new FormData();
   form.set('onConflict', 'keep_both');
   form.set('file', new Blob([new Uint8Array(await readFile(path.join(folder, 'docs', name)))]), name);
   const started = Date.now();
-  const { id } = await call<DocumentSummary>('POST', '/documents', form);
-  let document: DocumentSummary | undefined;
-  do {
+  const { id } = await call<DocumentSummary>(account, 'POST', '/documents', form);
+  for (;;) {
     await new Promise((resolve) => setTimeout(resolve, 500));
-    document = (await call<DocumentSummary[]>('GET', '/documents')).find((d) => d.id === id);
-  } while (document?.status === 'processing');
-  console.log(`${name}: ${document?.status}, ${document?.pageCount ?? '-'} pages, ${((Date.now() - started) / 1000).toFixed(1)}s ${document?.failure ?? ''}`);
-  ids.set(name, id);
+    const document = (await call<DocumentSummary[]>(account, 'GET', '/documents')).find((d) => d.id === id);
+    if (document?.status === 'processing') continue;
+    console.log(`${name}: ${document?.status}, ${document?.pageCount ?? '-'} pages, ${((Date.now() - started) / 1000).toFixed(1)}s ${document?.failure ?? ''}`);
+    return id;
+  }
 }
 
-const results: { id: string; type: string; outcome: Outcome; pageOk: boolean | null; seconds: number; withheld: number; answer: string }[] = [];
-for (const q of questions) {
-  const started = Date.now();
-  let result: { outcome: Outcome; pageOk: boolean | null } = { outcome: 'error', pageOk: null };
-  let answer = '';
-  let withheld = 0;
-  try {
-    const { reply } = await call<AskResponse>('POST', '/ask', { question: q.question, documentIds: q.docs.map((d) => ids.get(d)) });
-    if (reply.role === 'assistant') {
-      result = judge(q, reply.answer);
-      withheld = reply.answer.withheldCount;
-      answer = reply.answer.claims.map((c) => `${c.text} [p.${c.citations.map((x) => x.page).join(',')}]`).join(' / ') || reply.answer.status;
-    }
-  } catch (error) {
-    answer = error instanceof Error ? error.message : 'failed';
-  }
-  results.push({ id: q.id, type: q.type, ...result, seconds: (Date.now() - started) / 1000, withheld, answer });
-  console.log(`${result.outcome.padEnd(8)} ${q.id} [${q.type}] ${q.question}\n         ${answer}`);
-}
+const groups = new Map<string, Question[]>();
+for (const q of questions) groups.set(q.docs[0]!, [...(groups.get(q.docs[0]!) ?? []), q]);
+const results = (await Promise.all([...groups.values()].map(runGroup))).flat();
 
 const count = (o: Outcome) => results.filter((r) => r.outcome === o).length;
 const answerable = questions.filter((q) => q.answerable).length;
