@@ -100,10 +100,16 @@ describe('verifyClaim', () => {
     expect(result?.evidence[0]?.quote).toBe('Either party may end this lease with 60 days’ written');
   });
 
-  it('gives the support check the whole line, so a trimmed quote cannot hide a "not"', () => {
-    const s = source('The tenant may not keep pets in the flat.');
-    const result = verifyClaim(claim('Pets are fine', 'keep pets in the flat'), sources(s), '');
-    expect(result?.evidence[0]?.context).toBe('The tenant may not keep pets in the flat.');
+  it('gives the support check the whole passage, so a line break cannot hide a "no" or an "unless"', () => {
+    const s = source('The Supplier shall under no circumstances\nbe liable for any loss of customer data.');
+    const result = verifyClaim(claim('The Supplier is liable', 'be liable for any loss of customer data'), sources(s), '');
+    expect(result?.evidence[0]?.context).toContain('under no circumstances');
+  });
+
+  it('includes the passages before and after, for a sentence cut in two when the text was stored', () => {
+    const s = source('the deposit will be forfeited', { before: 'Unless notice was given,', after: 'except in case of illness.' });
+    const result = verifyClaim(claim('The deposit is lost', 'the deposit will be forfeited'), sources(s), '');
+    expect(result?.evidence[0]?.context).toBe('Unless notice was given,\nthe deposit will be forfeited\nexcept in case of illness.');
   });
 
   it('withholds the claim when any one of its quotes is invented', () => {
@@ -120,9 +126,19 @@ describe('verifyClaim', () => {
     expect(verifyClaim(c, sources(), '')).toBeNull();
   });
 
-  it('lets a claim repeat a number from the question, the file name or the heading', () => {
+  it('lets a claim name its document or section, and repeat a number from the question beside one from the quote', () => {
     const s = source(content, { documentName: 'lease-2026.pdf', heading: 'Section 7' });
-    const c = claim('Under section 7 of the 2026 lease, rent is 1,200, not 1,500.', 'monthly rent is 1,200.00');
+    const c = claim('Under section 7 of lease-2026, rent is 1,200, not 1,500.', 'monthly rent is 1,200.00');
     expect(verifyClaim(c, sources(s), 'Is rent 1500?')).not.toBeNull();
+  });
+
+  it('does not take a number from the file name as evidence', () => {
+    const s = source('Invoices are due within thirty days.', { documentName: 'terms_90.pdf' });
+    expect(verifyClaim(claim('Invoices are due within 90 days.', 'Invoices are due within thirty days'), sources(s), '')).toBeNull();
+  });
+
+  it('does not let the question put its own number into the answer', () => {
+    const s = source('The late fee is 250 dollars.');
+    expect(verifyClaim(claim('The late fee is 500 dollars.', 'late fee is 250 dollars'), sources(s), 'Is the late fee 500 dollars?')).toBeNull();
   });
 });

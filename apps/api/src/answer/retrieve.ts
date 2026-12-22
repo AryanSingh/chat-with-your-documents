@@ -88,9 +88,11 @@ type Loaded = Passage & { id: string; kind: string };
 async function load(sql: Sql, where: string, params: unknown[]): Promise<Loaded[]> {
   const { rows } = await sql.query<{
     id: string; document_id: string; version_id: string; number: number; name: string; ordinal: number; kind: string; heading: string | null;
-    content: string; lines: LineSpan[]; page_start: number; page_count: number | null; ai_directed: boolean;
+    content: string; before: string | null; after: string | null; lines: LineSpan[]; page_start: number; page_count: number | null; ai_directed: boolean;
   }>(
-    `SELECT c.id, d.id AS document_id, c.version_id, v.number, d.name, c.ordinal, c.kind, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed
+    `SELECT c.id, d.id AS document_id, c.version_id, v.number, d.name, c.ordinal, c.kind, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed,
+            (SELECT content FROM chunks p WHERE p.version_id = c.version_id AND p.ordinal = c.ordinal - 1) AS before,
+            (SELECT content FROM chunks n WHERE n.version_id = c.version_id AND n.ordinal = c.ordinal + 1) AS after
        FROM chunks c JOIN versions v ON v.id = c.version_id JOIN documents d ON d.current_version_id = v.id
       WHERE v.status = 'ready' AND ${where}
       ORDER BY d.name, d.id, c.ordinal`,
@@ -98,6 +100,6 @@ async function load(sql: Sql, where: string, params: unknown[]): Promise<Loaded[
   );
   return rows.map((r, i) => ({
     id: r.id, alias: `S${i + 1}`, documentId: r.document_id, versionId: r.version_id, version: r.number, documentName: r.name, ordinal: r.ordinal, kind: r.kind,
-    heading: r.heading, content: r.content, lines: r.lines, page: r.page_count === null ? null : r.page_start, aiDirected: r.ai_directed,
+    heading: r.heading, content: r.content, before: r.before, after: r.after, lines: r.lines, page: r.page_count === null ? null : r.page_start, aiDirected: r.ai_directed,
   }));
 }

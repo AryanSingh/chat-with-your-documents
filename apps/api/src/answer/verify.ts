@@ -12,13 +12,16 @@ export type Source = {
   heading: string | null;
   content: string;
   lines: LineSpan[];
+  /** The neighbouring passages. A sentence or a table's unit line can sit across the cut. */
+  before?: string | null;
+  after?: string | null;
 };
 export type DraftClaim = { text: string; evidence: { source: string; quote: string }[] };
 export type VerifiedEvidence = {
   alias: string;
   /** Copied from the document, not from the model. */
   quote: string;
-  /** Every full line the quote touches, for the support check. */
+  /** The whole passage and its neighbours, so the support check sees any "no", "unless" or unit nearby. */
   context: string;
   highlights: Highlight[];
 };
@@ -33,7 +36,8 @@ export function verifyClaim(
   if (!text || claim.evidence.length === 0) return null;
 
   const evidence: VerifiedEvidence[] = [];
-  const numberPool = [question];
+  const quoted: string[] = [];
+  const names: string[] = [];
   for (const { source: alias, quote } of claim.evidence) {
     const source = sources.get(alias);
     const hit = source && locateQuote(source.content, quote);
@@ -41,18 +45,31 @@ export function verifyClaim(
     if (!hit) return null;
 
     const touched = source.lines.filter((l) => l.start < hit.end && l.end > hit.start);
-    const from = Math.min(hit.start, ...touched.map((l) => l.start));
-    const to = Math.max(hit.end, ...touched.map((l) => l.end));
-    const quoted = source.content.slice(hit.start, hit.end);
+    const copied = source.content.slice(hit.start, hit.end);
     evidence.push({
       alias,
-      quote: quoted,
-      context: source.content.slice(from, to),
+      quote: copied,
+      context: [source.before, source.content, source.after].filter(Boolean).join('\n'),
       highlights: touched.flatMap((l) => (l.bbox ? [{ page: l.page, bbox: l.bbox }] : [])),
     });
-    numberPool.push(quoted, source.documentName, source.heading ?? '');
+    quoted.push(copied, source.heading ?? '');
+    names.push(source.documentName);
   }
-  return unsupportedNumbers(text, numberPool).length === 0 ? { text, evidence } : null;
+  return numbersHold(text, quoted, names, question) ? { text, evidence } : null;
+}
+
+function numbersHold(text: string, quoted: string[], names: string[], question: string): boolean {
+  // Naming the document is fine; a number that only occurs in its file name proves nothing.
+  let rest = text;
+  for (const name of names) {
+    for (const form of [name, name.replace(/\.\w+$/, '')]) if (form) rest = rest.replaceAll(form, ' ');
+  }
+  const unproven = unsupportedNumbers(rest, quoted);
+  if (unproven.length === 0) return true;
+  // "60 days are needed, so 40 is not enough" may repeat the asker's 40, but only next to a
+  // number from the source. Otherwise the question would be supplying its own answer.
+  const fromSource = numbersIn(rest.normalize('NFKC')).length > unproven.length;
+  return fromSource && unsupportedNumbers(rest, [...quoted, question]).length === 0;
 }
 
 // ---- quotes

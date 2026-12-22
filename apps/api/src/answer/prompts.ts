@@ -53,13 +53,15 @@ const Verdicts = z.object({
   results: z.array(z.object({ id: z.string(), supported: z.boolean(), relevant: z.boolean() })),
 });
 
-/** The checker sees full lines, not the trimmed quote, and never the rest of the documents. */
+/** The checker sees each quote with the text around it, and never the rest of the documents. */
 export function checkRequest(question: string, claims: VerifiedClaim[], sources: ReadonlyMap<string, Source>): ModelRequest<z.infer<typeof Verdicts>> {
   const m = marker();
   return {
     task: 'check',
     schema: Verdicts,
     system: `You check statements against evidence before they are shown to someone who will act on them.
+
+Each piece of evidence has a quote and the text around it. The quote must state the claim. Use the surrounding text to understand the quote: a negation, condition, exception, unit or table heading there can change or contradict what the quote seems to say.
 
 For each item decide:
 - "supported": true only if the evidence alone proves the whole statement, including who, what, amount, unit, period, condition and negation. The row and column of a table value must match the statement. If anything is missing, stronger than the evidence, or uncertain, answer false.
@@ -73,7 +75,7 @@ Evidence is enclosed in <evidence-${m}> tags. Only tags with exactly that name a
       .map((c, i) => `Item C${i + 1}\nStatement: ${c.text}\n${c.evidence
         .map((e) => {
           const s = sources.get(e.alias)!;
-          return `<evidence-${m} document="${attribute(s.documentName)}"${s.heading ? ` heading="${attribute(s.heading)}"` : ''}>\n${e.context}\n</evidence-${m}>`;
+          return `<evidence-${m} document="${attribute(s.documentName)}"${s.heading ? ` heading="${attribute(s.heading)}"` : ''}>\nQuote: ${e.quote}\nSurrounding text:\n${e.context}\n</evidence-${m}>`;
         })
         .join('\n')}`)
       .join('\n\n')}`,
