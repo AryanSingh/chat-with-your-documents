@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { htmlBlocks } from '../../src/ingest/docx';
 import { ingest, UnreadableFile } from '../../src/ingest/index';
 import { runIngest } from '../../src/ingest/run';
 import { fixture, makeZip } from './helpers';
@@ -18,6 +19,11 @@ describe('DOCX', () => {
     expect(all).toContain('Grade: Director | Meals: 75');
     expect(all).toContain('Exceptions need written approval.');
     expect(chunk!.lines.every((l) => l.page === 1 && l.bbox === null)).toBe(true);
+  });
+
+  it('keeps nested clauses apart from the clause above them', () => {
+    const blocks = htmlBlocks('<ol><li>Resolving disputes<ol><li>If there is a dispute, the Parties meet.</li><li>Then they mediate.</li></ol></li></ol>');
+    expect(blocks.map((b) => b.lines[0]!.text)).toEqual(['Resolving disputes', 'If there is a dispute, the Parties meet.', 'Then they mediate.']);
   });
 
   it('refuses a zip bomb without falling over', async () => {

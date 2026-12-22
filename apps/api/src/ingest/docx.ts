@@ -87,13 +87,23 @@ function tableBlock(table: Tree.Element): Block {
   return { kind: 'table', lines: lines.filter((l) => l.text.trim()), ...(n ? { header } : {}) };
 }
 
+const isList = (n: Tree.ChildNode) => isElement(n) && (n.tagName === 'ul' || n.tagName === 'ol');
+
 function blocksOf(node: Tree.Element): Block[] {
   if (node.tagName === 'table') return [tableBlock(node)];
   if (node.tagName === 'ul' || node.tagName === 'ol') return children(node).flatMap(blocksOf);
+  // Contracts nest sub-clauses inside the item that names the clause.
+  const nested = node.childNodes.filter((n): n is Tree.Element => isList(n));
+  if (nested.length > 0) {
+    const own = sanitize(node.childNodes.filter((n) => !isList(n)).map(textOf).join('')).replace(/\s+/g, ' ').trim();
+    return [...(own ? [{ kind: 'text' as const, lines: [line(own)] }] : []), ...nested.flatMap(blocksOf)];
+  }
   const text = clean(node);
   if (!text) return [];
   return [{ kind: /^h[1-6]$/.test(node.tagName) ? 'heading' : 'text', lines: [line(text)] }];
 }
+
+export const htmlBlocks = (html: string): Block[] => parseFragment(html).childNodes.filter(isElement).flatMap(blocksOf);
 
 export async function extractDocx(bytes: Uint8Array): Promise<ExtractedDoc> {
   if (!fitsWhenInflated(bytes, 200 * MB, 50 * MB)) {
@@ -106,6 +116,5 @@ export async function extractDocx(bytes: Uint8Array): Promise<ExtractedDoc> {
   } catch {
     throw new UnreadableFile('We could not read this Word document. The file may be damaged.');
   }
-  const blocks = parseFragment(html).childNodes.filter(isElement).flatMap(blocksOf);
-  return { pageCount: null, pagesWithoutText: [], blocks };
+  return { pageCount: null, pagesWithoutText: [], blocks: htmlBlocks(html) };
 }
