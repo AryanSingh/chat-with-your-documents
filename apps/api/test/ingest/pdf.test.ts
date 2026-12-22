@@ -90,6 +90,23 @@ describe('PDF tables', () => {
     expect(lines).toContain('Loans | 2025 Q3: 11 | 2025 Q4: 12 | 2026 Q1: 13 | 2026 Q2: 14 | 2026 Q3: 15 | 2026 Q4: 16');
   });
 
+  it('splits tightly set year titles by the columns under them', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Median', 192, 68);
+    write(page, regular, 'Range', 250, 68);
+    write(page, regular, 'Variable', 70, 80);
+    // Year titles 6 pt apart: closer than words usually are when set as separate runs.
+    ['2024', '2025', '2024', '2025'].forEach((year, i) => write(page, regular, year, 180 + i * 28, 88));
+    const columns: Column[] = [{ x: 40 }, ...[201, 229, 257, 285].map((x) => ({ x, align: 'right' as const }))];
+    rule(page, 178, 231, 72);
+    rule(page, 234, 290, 72);
+    row(page, regular, columns, ['Real GDP', '2.0', '2.1', '1.8', '2.6'], 110);
+    row(page, regular, columns, ['Inflation', '2.3', '2.4', '2.1', '2.7'], 124);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('Variable: Real GDP | Median 2024: 2.0 | Median 2025: 2.1 | Range 2024: 1.8 | Range 2025: 2.6');
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);

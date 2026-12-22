@@ -17,7 +17,11 @@ export function headerRowCount(rows: Row[], columns: Interval[]): number {
   for (; n < Math.min(rows.length, 4); n++) {
     const row = rows[n]!;
     const above = rows[n - 1]!;
-    if (hasValues(row) || beyondFirst(row, columns).length === 0) break;
+    const next = rows[n + 1];
+    // The first column's own title may sit on a line by itself between the other titles.
+    const lonely = beyondFirst(row, columns).length === 0;
+    if (hasValues(row) || (lonely && !(next && !hasValues(next) && beyondFirst(next, columns).length > 1))) break;
+    if (lonely) continue;
     if (allBold(first) && !allBold(row)) break;
     const continues =
       (allBold(first) && allBold(row)) ||
@@ -70,12 +74,15 @@ function spanned(columns: Interval[], segments: Segment[], s: Segment): number[]
 export function mapHeader(columns: Interval[], headerRows: Row[], body: Row[], rules: Rule[]): string[] | null {
   if (!headerRows.length || columns.length < 2) return null;
   const titles = columns.map(() => [] as string[]);
+  // The row naming the most columns; rows above it may group them, rows below only finish wrapped names.
+  const most = Math.max(...headerRows.map((r) => r.segments.length));
+  const leaf = headerRows.findIndex((r) => r.segments.length === most);
   for (const [r, row] of headerRows.entries()) {
-    const lowest = r === headerRows.length - 1;
-    const grouped = !lowest && row.segments.length < headerRows.at(-1)!.segments.length;
+    const above = r < leaf;
+    const grouped = above && row.segments.length < most;
     for (const s of row.segments) {
       const direct = columns.flatMap((c, i) => (overlaps(c, s) ? [i] : []));
-      const underlined = lowest ? [] : ruled(columns, row, headerRows[r + 1]!, s, rules);
+      const underlined = above ? ruled(columns, row, headerRows[leaf]!, s, rules) : [];
       const targets = underlined.length ? underlined : grouped ? spanned(columns, row.segments, s) : direct;
       if (targets.length === 0 || (!grouped && !underlined.length && targets.length > 1)) return null;
       for (const i of targets) titles[i]!.push(s.text);

@@ -42,6 +42,17 @@ export function findColumns(rows: Row[]): Interval[] {
   return columns;
 }
 
+/** Cuts a segment back apart where its runs fall into different columns. */
+export function splitByColumns(columns: Interval[], row: Row): Row {
+  const segments = row.segments.flatMap((s) => {
+    if (!s.parts || s.parts.length < 2 || hits(columns, s).length < 2) return [s];
+    const columnsHit = s.parts.map((p) => hits(columns, p));
+    const separate = columnsHit.every((h) => h.length === 1) && new Set(columnsHit.map((h) => h[0])).size === s.parts.length;
+    return separate ? s.parts : [s];
+  });
+  return { ...row, segments };
+}
+
 /** Cell text per column, or null if some segment does not belong to exactly one column. */
 export function cellsOf(columns: Interval[], row: Row): string[] | null {
   const cells = columns.map(() => '');

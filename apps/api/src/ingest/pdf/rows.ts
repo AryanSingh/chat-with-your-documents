@@ -18,8 +18,15 @@ function segmentsOf(items: Item[]): Segment[] {
       last.x1 = Math.max(last.x1, item.x1);
       last.bold &&= item.bold;
       last.box = union(last.box, item.box);
+      // Remembered in case the columns below show this was two cells after all.
+      if (gap > 0.45 * item.size) last.parts!.push({ text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box });
+      else {
+        const part = last.parts!.at(-1)!;
+        Object.assign(part, { text: part.text + (gap > 0.15 * item.size ? ' ' : '') + item.text, x1: item.x1, box: union(part.box, item.box) });
+      }
     } else {
-      out.push({ text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box });
+      const segment = { text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box };
+      out.push({ ...segment, parts: [{ ...segment }] });
     }
   }
   return attachSymbols(out);

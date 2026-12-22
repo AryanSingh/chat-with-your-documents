@@ -1,6 +1,6 @@
 import type { Block, Line } from '../types';
 import { isValue, rowBox, rowText, union, type Interval, type Row, type Rule } from './geometry';
-import { cellsOf, findColumns, fitColumns } from './grid';
+import { cellsOf, findColumns, fitColumns, splitByColumns } from './grid';
 import { headerRowCount, mapHeader } from './header';
 
 export type Table = { columns: Interval[]; header: string[] | null; block: Block };
@@ -11,6 +11,13 @@ const multi = (row: Row) => row.segments.length > 1;
 function fitsInside(row: Row, x: number, x1: number): boolean {
   const s = row.segments[0]!;
   return s.x >= x - 2 && s.x1 <= x1 + 2 && s.x1 - s.x < 0.6 * (x1 - x);
+}
+
+/** A short line set tightly above a row of cells: a column title on a line of its own. */
+function titleBetween(row: Row, next: Row | undefined): boolean {
+  if (!next || !multi(next) || next.y - row.y > 1.5 * next.size) return false;
+  const s = row.segments[0]!;
+  return s.x1 - s.x < 0.3 * (next.segments.at(-1)!.x1 - next.segments[0]!.x) && next.segments.every((n) => !isValue(n.text));
 }
 
 /**
@@ -29,7 +36,7 @@ export function tableEnd(rows: Row[], start: number): number {
       end = i + 1;
       x = Math.min(x, row.segments[0]!.x);
       x1 = Math.max(x1, row.segments.at(-1)!.x1);
-    } else if (!fitsInside(row, x, x1)) break;
+    } else if (!fitsInside(row, x, x1) && !titleBetween(row, rows[i + 1])) break;
     else if (end === i && gap <= 1.35 * row.size) end = i + 1;
   }
   return end;
@@ -73,6 +80,7 @@ const line = (rows: Row[], text: string): Line => ({ page: rows[0]!.page, text, 
 export function buildTable(rows: Row[], rules: Rule[], previous?: Table): Table {
   const fitted = previous?.header ? fitColumns(previous.columns, rows) : null;
   const columns = fitted ?? findColumns(rows);
+  rows = rows.map((r) => splitByColumns(columns, r));
   const headerCount = headerRowCount(rows, columns);
   const headerRows = rows.slice(0, headerCount);
   const body = rows.slice(headerCount);

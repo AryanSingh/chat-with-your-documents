@@ -4,7 +4,16 @@ import type { Bbox } from '../types';
 export type Item = { text: string; x: number; x1: number; y: number; size: number; bold: boolean; box: Bbox };
 
 /** Text separated from its neighbours by more than a word space: a candidate table cell. */
-export type Segment = { text: string; x: number; x1: number; size: number; bold: boolean; box: Bbox };
+export type Segment = {
+  text: string;
+  x: number;
+  x1: number;
+  size: number;
+  bold: boolean;
+  box: Bbox;
+  /** The runs it was joined from, split at gaps that could also be a cell boundary. */
+  parts?: Segment[];
+};
 
 /** A horizontal line drawn on the page. */
 export type Rule = { y: number; x: number; x1: number };
