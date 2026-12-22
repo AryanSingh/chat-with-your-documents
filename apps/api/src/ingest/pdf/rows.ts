@@ -63,7 +63,16 @@ function segmentsOf(items: Item[]): Segment[] {
       out.push({ ...segment, parts: [{ ...segment }] });
     }
   }
-  return attachSymbols(out.flatMap(splitYears));
+  return attachMarker(attachSymbols(out.flatMap(splitYears)));
+}
+
+const MARKER = /^(?:[•◦▪‣]|\(?[a-z0-9]{1,2}[.)]|\d+(?:\.\d+)+\.?)$/i;
+
+/** A bullet or section number set apart from its text is part of that line, not a cell. */
+function attachMarker(segments: Segment[]): Segment[] {
+  const [first, second, ...rest] = segments;
+  if (!first || !second || !MARKER.test(first.text) || isValue(second.text) || second.text.split(' ').length < 3) return segments;
+  return [{ ...second, text: `${first.text} ${second.text}`, x: first.x, box: union(first.box, second.box), parts: undefined }, ...rest];
 }
 
 /**

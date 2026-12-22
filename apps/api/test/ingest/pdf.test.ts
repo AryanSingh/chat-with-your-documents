@@ -213,6 +213,17 @@ describe('PDF prose', () => {
     expect(lines).toContain('required to complete this line to show that it has partners');
   });
 
+  it('does not turn section numbers and run-in headings into a table', async () => {
+    const { pdf, regular, bold } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, bold, '3.1', 60, 100);
+    write(page, bold, 'Encoder and Decoder Stacks', 95, 100);
+    write(page, bold, 'Encoder:', 60, 116);
+    write(page, regular, 'The encoder is composed of a stack of identical layers.', 125, 116);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join('\n');
+    expect(text).not.toContain(' | ');
+  });
+
   it('joins words hyphenated at a line break', async () => {
     const { pdf, regular } = await newDoc();
     const page = pdf.addPage([595, 842]);
