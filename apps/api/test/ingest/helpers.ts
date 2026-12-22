@@ -1,6 +1,10 @@
-import { deflateRawSync } from 'node:zlib';
+import { readFile } from 'node:fs/promises';
+import { crc32, deflateRawSync } from 'node:zlib';
 
-/** A minimal zip (no CRC checks are made by our reader or by JSZip's default). */
+export const fixture = async (name: string): Promise<Uint8Array> =>
+  new Uint8Array(await readFile(new URL(`../fixtures/files/${name}`, import.meta.url)));
+
+/** A minimal deterministic zip. */
 export function makeZip(files: Record<string, string | Uint8Array>): Uint8Array {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];
@@ -13,6 +17,7 @@ export function makeZip(files: Record<string, string | Uint8Array>): Uint8Array 
     local.writeUInt32LE(0x04034b50, 0);
     local.writeUInt16LE(20, 4);
     local.writeUInt16LE(8, 8);
+    local.writeUInt32LE(crc32(raw), 14);
     local.writeUInt32LE(data.length, 18);
     local.writeUInt32LE(raw.length, 22);
     local.writeUInt16LE(n.length, 26);
@@ -20,6 +25,7 @@ export function makeZip(files: Record<string, string | Uint8Array>): Uint8Array 
     dir.writeUInt32LE(0x02014b50, 0);
     dir.writeUInt16LE(20, 6);
     dir.writeUInt16LE(8, 10);
+    dir.writeUInt32LE(crc32(raw), 16);
     dir.writeUInt32LE(data.length, 20);
     dir.writeUInt32LE(raw.length, 24);
     dir.writeUInt16LE(n.length, 28);
