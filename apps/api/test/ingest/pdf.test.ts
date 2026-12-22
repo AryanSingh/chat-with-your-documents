@@ -157,6 +157,16 @@ describe('PDF prose', () => {
     expect(lines.join('\n')).not.toContain(' | ');
   });
 
+  it('survives a line made only of dots', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Sign here', 60, 100);
+    write(page, regular, '. . . . . . . . . .', 60, 130);
+    write(page, regular, 'Date', 60, 160);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks[0]!.content;
+    expect(text).toContain('Date');
+  });
+
   it('joins words hyphenated at a line break', async () => {
     const { pdf, regular } = await newDoc();
     const page = pdf.addPage([595, 842]);

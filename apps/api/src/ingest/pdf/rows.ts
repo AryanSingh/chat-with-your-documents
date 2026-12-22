@@ -103,5 +103,7 @@ export function buildRows(items: Item[], page: number): Row[] {
       if (item.size > group.size) Object.assign(group, { y: item.y, size: item.size });
     } else groups.push({ y: item.y, size: item.size, items: [item] });
   }
-  return groups.map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
+  const rows = groups.map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
+  // A line of nothing but leader dots leaves no segments.
+  return rows.filter((r) => r.segments.length > 0);
 }
