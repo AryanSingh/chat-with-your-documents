@@ -1,0 +1,104 @@
+import type { Sql } from '../db/index.js';
+import type { Embed, LineSpan } from '../ingest/types.js';
+import type { Source } from './verify.js';
+
+/** Small libraries are sent whole: retrieval can miss, reading everything cannot. */
+export const CONTEXT_CHARS = 60_000;
+const CANDIDATES = 40;
+const TOP = 14;
+
+export type Passage = Source & { documentId: string; versionId: string; ordinal: number; page: number | null; aiDirected: boolean };
+export type Scope = { ready: string[]; excluded: { documentId: string; versionId: string; name: string }[] };
+
+/** Splits the chosen documents into those we can search now and those we have to leave out. */
+export async function findScope(sql: Sql, documentIds: string[]): Promise<Scope & { found: number }> {
+  const { rows } = await sql.query<{ id: string; name: string; version_id: string; status: string }>(
+    `SELECT d.id, d.name, v.id AS version_id, v.status FROM documents d JOIN versions v ON v.id = d.current_version_id
+      WHERE cardinality($1::uuid[]) = 0 OR d.id = ANY($1)`,
+    [documentIds],
+  );
+  return {
+    found: rows.length,
+    ready: rows.filter((r) => r.status === 'ready').map((r) => r.version_id),
+    excluded: rows.filter((r) => r.status !== 'ready').map((r) => ({ documentId: r.id, versionId: r.version_id, name: r.name })),
+  };
+}
+
+export async function totalChars(sql: Sql, versions: string[]): Promise<number> {
+  const { rows } = await sql.query<{ total: number }>(
+    'SELECT coalesce(sum(length(content)), 0)::int AS total FROM chunks WHERE version_id = ANY($1)', [versions]);
+  return rows[0]!.total;
+}
+
+export async function readAll(sql: Sql, versions: string[]): Promise<Passage[]> {
+  return load(sql, `c.version_id = ANY($1)`, [versions]);
+}
+
+/** Evenly spaced passages from start to end, for an overview of a document too long to send. */
+export async function sample(sql: Sql, versions: string[], total: number): Promise<Passage[]> {
+  const step = Math.ceil(total / CONTEXT_CHARS);
+  return fit(await load(sql, `c.version_id = ANY($1) AND (c.ordinal < 4 OR c.ordinal % $2 = 0)`, [versions, step]));
+}
+
+/**
+ * Vector search finds paraphrases; full text finds exact names, codes and figures.
+ * Reciprocal rank fusion merges the two without having to compare their scores.
+ */
+export async function search(sql: Sql, embed: Embed, versions: string[], question: string): Promise<{ passages: Passage[]; closest: Passage[] }> {
+  const [vector] = await embed([question], 'query');
+  const { rows } = await sql.query<{ id: string }>(
+    `WITH q AS (
+       -- OR the words together: a question shares only some of its words with the answer.
+       SELECT replace((plainto_tsquery('english', $3) || plainto_tsquery('simple', $3))::text, '&', '|')::tsquery AS terms
+     ), by_vector AS (
+       SELECT id, row_number() OVER (ORDER BY embedding <=> $2::vector) AS rank FROM chunks
+        WHERE version_id = ANY($1) ORDER BY rank LIMIT ${CANDIDATES}
+     ), by_text AS (
+       SELECT id, row_number() OVER (ORDER BY ts_rank_cd(search, terms, 1) DESC) AS rank FROM chunks, q
+        WHERE version_id = ANY($1) AND search @@ terms ORDER BY rank LIMIT ${CANDIDATES}
+     )
+     SELECT id FROM (SELECT * FROM by_vector UNION ALL SELECT * FROM by_text) both_lists
+      GROUP BY id ORDER BY sum(1.0 / (60 + rank)) DESC, id LIMIT ${TOP}`,
+    [versions, `[${vector!.join(',')}]`, question],
+  );
+  const ids = rows.map((r) => r.id);
+  // Neighbours restore the sentence before and the row after, which ranking alone cuts off.
+  const around = await load(
+    sql,
+    `EXISTS (SELECT 1 FROM chunks hit WHERE hit.id = ANY($1) AND hit.version_id = c.version_id AND abs(hit.ordinal - c.ordinal) <= 1)`,
+    [ids],
+  );
+  const byId = new Map(around.map((p) => [p.id, p]));
+  const closest = ids.flatMap((id) => byId.get(id) ?? []);
+  // Hits have priority over neighbours if the budget runs out; the model still reads in document order.
+  const kept = new Set(fit([...closest, ...around.filter((p) => !ids.includes(p.id))]).map((p) => p.id));
+  return { passages: around.filter((p) => kept.has(p.id)), closest: closest.slice(0, 3) };
+}
+
+function fit<T extends Passage>(passages: T[]): T[] {
+  let used = 0;
+  return passages.filter((p) => {
+    if (used + p.content.length > CONTEXT_CHARS) return false;
+    used += p.content.length;
+    return true;
+  });
+}
+
+type Loaded = Passage & { id: string };
+
+async function load(sql: Sql, where: string, params: unknown[]): Promise<Loaded[]> {
+  const { rows } = await sql.query<{
+    id: string; document_id: string; version_id: string; name: string; ordinal: number; heading: string | null;
+    content: string; lines: LineSpan[]; page_start: number; page_count: number | null; ai_directed: boolean;
+  }>(
+    `SELECT c.id, d.id AS document_id, c.version_id, d.name, c.ordinal, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed
+       FROM chunks c JOIN versions v ON v.id = c.version_id JOIN documents d ON d.current_version_id = v.id
+      WHERE v.status = 'ready' AND ${where}
+      ORDER BY d.name, d.id, c.ordinal`,
+    params,
+  );
+  return rows.map((r, i) => ({
+    id: r.id, alias: `S${i + 1}`, documentId: r.document_id, versionId: r.version_id, documentName: r.name, ordinal: r.ordinal,
+    heading: r.heading, content: r.content, lines: r.lines, page: r.page_count === null ? null : r.page_start, aiDirected: r.ai_directed,
+  }));
+}
