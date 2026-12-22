@@ -73,3 +73,24 @@ export function fitColumns(previous: Interval[], rows: Row[]): Interval[] | null
   }
   return columns;
 }
+
+/**
+ * Titles centred over right-aligned figures can make a column of their own beside the figures'.
+ * A column no figure falls in, touching one that has figures, is part of that one.
+ */
+export function joinTitleColumns(columns: Interval[], rows: Row[]): Interval[] {
+  const data = rows.filter((r) => r.segments.some((s, i) => i > 0 && isValue(s.text)));
+  if (data.length < 2) return columns;
+  const size = Math.max(...data.map((r) => r.size));
+  // Footnote marks in the titles are numbers too, but small ones.
+  const isFigure = (s: Segment) => isValue(s.text) && s.size >= 0.85 * size;
+  const used = columns.map((c) => data.some((r) => r.segments.some((s) => isFigure(s) && (s.x + s.x1) / 2 > c.x && (s.x + s.x1) / 2 < c.x1)));
+  const out = columns.map((c) => ({ ...c }));
+  for (let i = out.length - 1; i > 0; i--) {
+    const left = i - 1;
+    if (used[i] === used[left] || left === 0 || out[i]!.x - out[left]!.x1 > 0.3 * size) continue;
+    out.splice(left, 2, { x: out[left]!.x, x1: out[i]!.x1 });
+    used.splice(left, 2, true);
+  }
+  return out;
+}

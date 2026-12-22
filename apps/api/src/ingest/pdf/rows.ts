@@ -13,14 +13,25 @@ const DOTS = /^[.·… ]+$/;
 function withoutLeaders(items: Item[]): Item[] {
   const out: Item[] = [];
   let dots: Item[] = [];
-  const flush = () => {
+  const flush = (next?: Item) => {
+    // ".953": a lone point set tight against a figure and apart from the dots before it is its decimal point.
+    const point = dots.at(-1);
+    const before = dots.at(-2);
+    const decimal =
+      point?.text === '.' &&
+      next !== undefined &&
+      /^\d/.test(next.text) &&
+      next.x - point.x1 < 0.12 * point.size &&
+      (!before || point.x - before.x1 > 0.3 * point.size);
+    if (decimal) dots.pop();
     if (dots.map((d) => d.text).join('').replaceAll(' ', '').length < 3) out.push(...dots);
+    if (decimal) out.push(point);
     dots = [];
   };
   for (const item of items) {
     if (DOTS.test(item.text)) dots.push(item);
     else {
-      flush();
+      flush(item);
       out.push(item);
     }
   }
@@ -40,15 +51,18 @@ const isExponent = (before: Item | undefined, item: Item) =>
 function segmentsOf(items: Item[]): Segment[] {
   const out: Segment[] = [];
   let previous: Item | undefined;
+  /** A run that ends in a space is a separate word from what follows, however close. */
+  const spacing = (gap: number, size: number) => (gap > 0.15 * size || previous?.trails ? ' ' : '');
   for (const raw of withoutLeaders([...items].sort((a, b) => a.x - b.x))) {
     const item = isExponent(previous, raw) ? { ...raw, text: `^${raw.text}` } : raw;
-    previous = raw;
     const last = out.at(-1);
     const gap = last ? item.x - last.x1 : Infinity;
+    const space = spacing(gap, item.size);
+    previous = raw;
     if (last && gap <= segmentGap(last.text, item.text) * Math.max(last.size, item.size)) {
       // Fake bold draws the same glyphs twice, slightly offset.
       if (item.text === last.text && gap < -0.8 * (item.x1 - item.x)) continue;
-      last.text += (gap > 0.15 * item.size ? ' ' : '') + item.text;
+      last.text += space + item.text;
       last.x1 = Math.max(last.x1, item.x1);
       last.bold &&= item.bold;
       last.box = union(last.box, item.box);
@@ -56,7 +70,7 @@ function segmentsOf(items: Item[]): Segment[] {
       if (gap > 0.45 * item.size) last.parts!.push({ text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box });
       else {
         const part = last.parts!.at(-1)!;
-        Object.assign(part, { text: part.text + (gap > 0.15 * item.size ? ' ' : '') + item.text, x1: item.x1, box: union(part.box, item.box) });
+        Object.assign(part, { text: part.text + space + item.text, x1: item.x1, box: union(part.box, item.box) });
       }
     } else {
       const segment = { text: item.text, x: item.x, x1: item.x1, size: item.size, bold: item.bold, box: item.box };
@@ -113,20 +127,44 @@ function attachSymbols(segments: Segment[]): Segment[] {
   return out;
 }
 
+/**
+ * The baseline of the line each item belongs to. A raised "th" or footnote mark sits above its own
+ * baseline, sometimes nearer to another column's line; it belongs with the larger text it touches.
+ */
+function baselines(items: Item[]): (item: Item) => number {
+  const raised = new Map<Item, number>();
+  const byY = [...items].sort((a, b) => a.y - b.y);
+  byY.forEach((item, i) => {
+    for (let j = i + 1; j < byY.length; j++) {
+      const other = byY[j]!;
+      if (other.y - item.y > 0.6 * other.size) {
+        if (other.y - item.y > 40) break;
+        continue;
+      }
+      if (other.y > item.y && item.size < 0.8 * other.size && item.x - other.x1 > -1.5 && item.x - other.x1 < 1.5) {
+        raised.set(item, other.y);
+        break;
+      }
+    }
+  });
+  return (item) => raised.get(item) ?? item.y;
+}
+
 /** Groups runs that share a baseline (superscripts included) into visual rows, top to bottom. */
 export function buildRows(items: Item[], page: number): Row[] {
+  const base = baselines(items);
   const groups: { y: number; size: number; items: Item[] }[] = [];
-  for (const item of [...items].sort((a, b) => a.y - b.y || a.x - b.x)) {
+  for (const item of [...items].sort((a, b) => base(a) - base(b) || a.x - b.x)) {
     const group = groups.at(-1);
     // Two runs printed over each other's width on different baselines are two lines, however close.
     const stacked = group?.items.some(
-      (o) => Math.min(o.x1, item.x1) - Math.max(o.x, item.x) > 2 && Math.abs(o.y - item.y) > 0.5 * Math.min(o.size, item.size),
+      (o) => Math.min(o.x1, item.x1) - Math.max(o.x, item.x) > 2 && Math.abs(base(o) - base(item)) > 0.5 * Math.min(o.size, item.size),
     );
-    if (group && !stacked && item.y - group.y <= 0.4 * Math.max(group.size, item.size)) {
+    if (group && !stacked && base(item) - group.y <= 0.4 * Math.max(group.size, item.size)) {
       group.items.push(item);
       // The baseline of the largest text wins, so a footnote mark does not drag the row.
-      if (item.size > group.size) Object.assign(group, { y: item.y, size: item.size });
-    } else groups.push({ y: item.y, size: item.size, items: [item] });
+      if (item.size > group.size) Object.assign(group, { y: base(item), size: item.size });
+    } else groups.push({ y: base(item), size: item.size, items: [item] });
   }
   const rows = groups.map((g) => ({ page, y: g.y, size: g.size, segments: segmentsOf(g.items) }));
   // A line of nothing but leader dots leaves no segments.

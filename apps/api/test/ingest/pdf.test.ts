@@ -133,6 +133,118 @@ describe('PDF tables', () => {
     expect(lines).toContain('Type of Household');
   });
 
+  it('names columns under stacked, wrapped titles and repeats caption and titles in every chunk', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    write(page, regular, 'Table 7. Receipts and outlays, 1959-2025', 180, 50);
+    write(page, regular, '[Billions of dollars; fiscal years]', 210, 64);
+    write(page, regular, 'On-budget', 225, 82);
+    rule(page, 165, 332, 86);
+    write(page, regular, 'Civil-', 370, 82);
+    write(page, regular, 'Civilian', 165, 96);
+    write(page, regular, 'ian popu-', 370, 94);
+    write(page, regular, 'Fiscal year', 40, 108);
+    write(page, regular, 'receipts', 165, 108);
+    write(page, regular, 'Outlays', 290, 108);
+    write(page, regular, 'lation', 370, 108);
+    const columns: Column[] = [{ x: 40 }, ...[200, 325, 405].map((x) => ({ x, align: 'right' as const }))];
+    for (let i = 0; i < 90; i++) row(page, regular, columns, [String(1900 + i), `${100 + i}.5`, `${200 + i}.5`, `${300 + i}.5`], 140 + i * 7.6, 7);
+    const { chunks } = await ingest(await pdf.save(), 'pdf');
+    expect(chunks.length).toBeGreaterThan(2);
+    for (const c of chunks) {
+      expect(c.content).toContain('[Billions of dollars; fiscal years]');
+      expect(c.content).toContain('On-budget');
+      expect(c.heading).toBe('Table 7. Receipts and outlays, 1959-2025');
+      for (const l of c.lines) expect(l.end).toBeGreaterThan(l.start);
+    }
+    const all = chunks.map((c) => c.content).join('\n');
+    expect(all).toContain('Fiscal year: 1900 | On-budget Civilian receipts: 100.5 | On-budget Outlays: 200.5 | Civilian population: 300.5');
+  });
+
+  it('reads cells boxed by rules as one row and keeps raised letters in their line', async () => {
+    const { pdf, bold, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 60 }, { x: 260 }, { x: 400 }];
+    rule(page, 55, 480, 84);
+    row(page, bold, columns, ['', '75 Percent', '50 Percent'], 96);
+    rule(page, 55, 480, 102);
+    row(page, regular, columns, ['Until the month after your', '$0.3250', '$1.0350'], 114);
+    write(page, regular, '65', 60, 126);
+    write(page, regular, 'th', 60 + regular.widthOfTextAtSize('65', 10), 121.5, 6.5);
+    write(page, regular, 'birthday', 60 + regular.widthOfTextAtSize('65', 10) + regular.widthOfTextAtSize('th ', 6.5), 126);
+    write(page, regular, 'monthly', 400, 138);
+    rule(page, 55, 480, 144);
+    row(page, regular, columns, ['Starting afterwards', 'No cost', '$0.71'], 156);
+    rule(page, 55, 480, 164);
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join('\n');
+    expect(text).toContain('Until the month after your 65th birthday | 75 Percent: $0.3250 | 50 Percent: $1.0350 monthly');
+  });
+
+  it('takes group titles from the drawn cell walls, however the title is placed', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const wall = (x: number, y0: number, y1: number) => page.drawLine({ start: { x, y: 842 - y0 }, end: { x, y: 842 - y1 }, thickness: 0.5 });
+    for (const x of [150, 390, 480]) wall(x, 70, 130);
+    for (const x of [230, 310]) wall(x, 90, 130);
+    write(page, regular, 'Year', 80, 100);
+    // Off centre on purpose: only the walls say that it covers the first three columns.
+    write(page, regular, 'On-budget', 160, 82);
+    write(page, regular, 'Receipts', 170, 104);
+    write(page, regular, 'Outlays', 250, 104);
+    write(page, regular, 'Surplus', 330, 104);
+    write(page, regular, 'Debt', 420, 104);
+    const columns: Column[] = [{ x: 60 }, ...[215, 295, 375, 465].map((x) => ({ x, align: 'right' as const }))];
+    for (let i = 0; i < 4; i++) row(page, regular, columns, [`Item ${i}`, `1${i}.5`, `2${i}.5`, `3${i}.5`, `4${i}.5`], 140 + i * 12);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('Year: Item 0 | On-budget Receipts: 10.5 | On-budget Outlays: 20.5 | On-budget Surplus: 30.5 | Debt: 40.5');
+  });
+
+  it('keeps per-page totals that only look like page numbers, and still drops real page numbers', async () => {
+    const { pdf, regular } = await newDoc();
+    ['410', '975', '120'].forEach((due, i) => {
+      const page = pdf.addPage([595, 842]);
+      write(page, regular, `Statement for account ${'ABC'[i]} covering the monthly charges.`, 60, 300);
+      write(page, regular, `Closing balance due: ${due}`, 60, 800);
+      write(page, regular, `Acme Billing ${i + 7}`, 400, 820);
+    });
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join('\n');
+    for (const due of ['410', '975', '120']) expect(text).toContain(`Closing balance due: ${due}`);
+    expect(text).not.toContain('Acme Billing');
+  });
+
+  it('reads two short columns of prose one after the other, not as a table', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const left = ['Austin employees', 'Employees in Austin may claim', 'home internet costs up to fifty', 'dollars each month with receipts', 'approved by their direct manager.'];
+    const right = ['Pune contractors', 'Contractors in Pune are not able', 'to claim any internet costs and', 'must include them in the daily', 'rate agreed in their contract.'];
+    left.forEach((text, i) => write(page, regular, text, 60, 100 + i * 14));
+    right.forEach((text, i) => write(page, regular, text, 320, 100 + i * 14));
+    const text = (await ingest(await pdf.save(), 'pdf')).chunks.map((c) => c.content).join(' ').replace(/\s+/g, ' ');
+    expect(text).toContain(left.join(' ').replace('Austin employees ', ''));
+    expect(text).toContain(right.join(' ').replace('Pune contractors ', ''));
+    expect(text).not.toContain('|');
+  });
+
+  it.each(['above', 'below'])('repeats a unit line %s the table title in every chunk', async (where) => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const title = 'Table 3. Revenue by region';
+    const unit = 'All amounts in thousands.';
+    write(page, regular, 'The figures for the year are set out in the table that follows.', 60, 50);
+    (where === 'above' ? [unit, title] : [title, unit]).forEach((text, i) => write(page, regular, text, 60, 80 + i * 14));
+    const columns: Column[] = [{ x: 60 }, { x: 300, align: 'right' }, { x: 420, align: 'right' }];
+    row(page, regular, columns, ['Region', '2023', '2024'], 115);
+    for (let i = 0; i < 80; i++) row(page, regular, columns, [`Region ${i}`, `${4200 + i}`, `${5200 + i}`], 130 + i * 8.5, 7);
+    const { chunks } = await ingest(await pdf.save(), 'pdf');
+    const tables = chunks.filter((c) => c.content.includes('Region 1'));
+    expect(chunks.filter((c) => c.content.includes('2023:')).length).toBeGreaterThan(1);
+    for (const c of chunks.filter((x) => x.content.includes('2023:'))) {
+      expect(c.content).toContain(unit);
+      expect(c.content).toContain(title);
+    }
+    expect(tables.length).toBeGreaterThan(0);
+  });
+
   it('does not fold a section label into the row above it', async () => {
     const { pdf, regular, bold } = await newDoc();
     const page = pdf.addPage([595, 842]);

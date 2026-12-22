@@ -10,7 +10,7 @@ export async function extractPdf(bytes: Uint8Array): Promise<ExtractedDoc> {
   if (pagesWithoutText.length === read.length) {
     throw new UnreadableFile('This PDF has no text. It looks like a scan, and scanned pages are not supported.');
   }
-  const pages: Page[] = read.map((p) => ({ number: p.number, width: p.width, height: p.height, rows: buildRows(p.items, p.number), rules: p.rules }));
+  const pages: Page[] = read.map((p) => ({ number: p.number, width: p.width, height: p.height, rows: buildRows(p.items, p.number), rules: p.rules, walls: p.walls }));
   dropRunningRows(pages);
 
   // Text written in another direction (margin stamps, axis labels) is kept, after the page's body.

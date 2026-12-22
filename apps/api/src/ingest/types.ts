@@ -9,6 +9,10 @@ export type Block = {
   lines: Line[];
   /** Column names for a table, when we could tell. */
   header?: string[];
+  /** A table's title and column-title lines, repeated at the start of every chunk that holds its rows. */
+  context?: Line[];
+  /** The table's caption, used as the chunk heading. */
+  title?: string;
 };
 export type ExtractedDoc = {
   /** null for formats without pages (DOCX, text). Their lines use page 1. */
