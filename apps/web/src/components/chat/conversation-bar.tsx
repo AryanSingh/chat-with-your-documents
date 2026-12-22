@@ -25,7 +25,7 @@ export function ConversationBar({ list, currentId, onOpen, onNew, onDelete }: Pr
         </button>
         <p className="invisible min-w-0 flex-1 truncate text-center text-sm font-medium sm:visible">{current?.title}</p>
         <button
-          className="btn"
+          className="btn shrink-0 whitespace-nowrap"
           onClick={() => {
             setOpen(false);
             onNew();

@@ -111,11 +111,11 @@ function SignedIn({ me }: { me: Me }) {
         </p>
       )}
       <div
-        className={`grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[19rem_minmax(0,1fr)] ${citation ? 'lg:grid-cols-[18rem_minmax(0,1fr)_minmax(22rem,36rem)]' : ''}`}
+        className={`grid min-h-0 flex-1 grid-cols-1 md:grid-cols-[19rem_minmax(0,1fr)] ${citation ? 'lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(26rem,1fr)_minmax(22rem,36rem)]' : ''}`}
       >
         <div
           inert={covering}
-          className={`min-h-0 md:block md:border-r md:border-line ${tab === 'documents' ? '' : 'hidden'}`}>
+          className={`min-h-0 md:block md:border-r md:border-line ${tab === 'documents' ? '' : 'hidden'} ${citation ? 'lg:hidden xl:block' : ''}`}>
           <DocumentsPanel
             documents={documents}
             error={error}

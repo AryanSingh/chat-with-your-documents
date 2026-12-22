@@ -302,3 +302,19 @@ test.describe('on a phone', () => {
     await expect(page.getByLabel('Your question')).toBeVisible();
   });
 });
+
+for (const width of [1024, 1200, 1366]) {
+  test(`chat stays readable beside an open source at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await signUp(page);
+    await uploadReady(page, 'report.pdf', pdf);
+    await ask(page, 'How many units are in the Osprey reserve?');
+    await answers(page).getByRole('button', { name: /^Source 1/ }).click();
+    const viewer = (await sourcePanel(page).boundingBox())!;
+    const chat = (await page.getByRole('main').boundingBox())!;
+    const button = (await page.getByRole('button', { name: 'New conversation' }).boundingBox())!;
+    expect(chat.width).toBeGreaterThanOrEqual(400);
+    expect(button.x + button.width).toBeLessThanOrEqual(viewer.x);
+    expect(button.height).toBeLessThan(50);
+  });
+}
