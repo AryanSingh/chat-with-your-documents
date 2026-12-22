@@ -11,7 +11,8 @@ const multi = (row: Row) => row.segments.length > 1;
 function fitsInside(row: Row, x: number, x1: number): boolean {
   const s = row.segments[0]!;
   // Section titles are often set a little to the left of the indented row labels.
-  return s.x >= x - 3 * s.size && s.x1 <= x1 + 2 && s.x1 - s.x < 0.6 * (x1 - x);
+  // The last column's text may be a little wider than anything above it.
+  return s.x >= x - 3 * s.size && s.x1 <= x1 + 2 * s.size && s.x1 - s.x < 0.6 * (x1 - x);
 }
 
 /** A short line set tightly above a row of cells: a column title on a line of its own. */
