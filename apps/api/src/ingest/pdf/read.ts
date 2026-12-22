@@ -1,16 +1,16 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { getDocument, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
+import { getDocument, OPS, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { sanitize } from '../sanitize';
 import { UnreadableFile, type Bbox } from '../types';
-import type { Item } from './geometry';
+import type { Item, Rule } from './geometry';
 
 export const MAX_PAGES = 1000;
 
 const assets = dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json'));
 const LEADERS = /(?:\s?[.·]){4,}|…{2,}/g;
 
-export type PageItems = { number: number; width: number; height: number; items: Item[]; sideways: Item[] };
+export type PageItems = { number: number; width: number; height: number; items: Item[]; sideways: Item[]; rules: Rule[] };
 
 type Turn = 0 | 90 | 180 | 270;
 type Glyphs = { text: string; x: number; y: number; width: number; size: number; turn: Turn; bold: boolean };
@@ -37,7 +37,7 @@ function boxOf(g: Glyphs): Bbox {
 }
 
 /** Lays out one page's glyph runs in the direction most of its text is written. */
-function orient(number: number, glyphs: Glyphs[], width: number, height: number): PageItems {
+function orient(number: number, glyphs: Glyphs[], paths: number[][], width: number, height: number): PageItems {
   const chars = new Map<Turn, number>();
   for (const g of glyphs) chars.set(g.turn, (chars.get(g.turn) ?? 0) + g.text.length);
   const main = [...chars].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
@@ -49,16 +49,42 @@ function orient(number: number, glyphs: Glyphs[], width: number, height: number)
     const item: Item = { text: g.text, x, x1: x + g.width, y, size: g.size, bold: g.bold, box: boxOf(g) };
     (g.turn === main ? items : sideways).push(item);
   }
-  return { number, width: turned ? height : width, height: turned ? width : height, items, sideways };
+  const rules = paths.flatMap(([x0, y0, x1, y1]) => {
+    const [ax, ay] = upright(x0!, y0!, main, width, height);
+    const [bx, by] = upright(x1!, y1!, main, width, height);
+    const thin = Math.abs(ay - by) < 2 && Math.abs(ax - bx) > 10;
+    return thin ? [{ y: (ay + by) / 2, x: Math.min(ax, bx), x1: Math.max(ax, bx) }] : [];
+  });
+  return { number, width: turned ? height : width, height: turned ? width : height, items, sideways, rules };
 }
 
 type PdfPage = Awaited<ReturnType<Awaited<ReturnType<typeof getDocument>['promise']>['getPage']>>;
 
+/** Bounding boxes, in viewport coordinates, of the paths a page draws. Only the thin ones matter later. */
+async function drawnPaths(page: PdfPage, view: number[]): Promise<number[][]> {
+  const { fnArray, argsArray } = await page.getOperatorList();
+  const stack: number[][] = [];
+  let ctm = view;
+  const out: number[][] = [];
+  for (const [i, fn] of fnArray.entries()) {
+    const args = argsArray[i] as unknown[];
+    if (fn === OPS.save) stack.push(ctm);
+    else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
+    else if (fn === OPS.transform) ctm = Util.transform(ctm, args) as number[];
+    else if (fn === OPS.constructPath && args[2]) {
+      const [x0 = 0, y0 = 0, x1 = 0, y1 = 0] = args[2] as ArrayLike<number> as number[];
+      const [a = 1, b = 0, c = 0, d = 1, e = 0, f = 0] = ctm;
+      out.push([a * x0 + c * y0 + e, b * x0 + d * y0 + f, a * x1 + c * y1 + e, b * x1 + d * y1 + f]);
+    }
+  }
+  return out;
+}
+
 async function readPage(page: PdfPage, number: number): Promise<PageItems> {
   const viewport = page.getViewport({ scale: 1 });
   const { items } = await page.getTextContent();
-  // Loading the operator list is the only way to get real font names, which tell us what is bold.
-  if (items.length) await page.getOperatorList();
+  // Reading the operator list also loads the fonts, whose real names tell us what is bold.
+  const paths = items.length ? await drawnPaths(page, viewport.transform) : [];
   const bold = new Map<string, boolean>();
   const isBold = (font: string) => {
     let known = bold.get(font);
@@ -82,7 +108,7 @@ async function readPage(page: PdfPage, number: number): Promise<PageItems> {
     const width = item.width * (stripped === raw ? 1 : text.length / raw.length);
     return [{ text, x, y, width, size, turn, bold: isBold(item.fontName) }];
   });
-  return orient(number, glyphs, viewport.width, viewport.height);
+  return orient(number, glyphs, paths, viewport.width, viewport.height);
 }
 
 export async function readPdf(bytes: Uint8Array): Promise<PageItems[]> {

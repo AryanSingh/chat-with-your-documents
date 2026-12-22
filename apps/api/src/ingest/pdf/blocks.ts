@@ -54,7 +54,7 @@ export function buildBlocks(pages: Page[]): Block[] {
         const tabular = starts && (continues || rows.slice(i, end).filter((r) => r.segments.length > 1).length >= 2);
         if (tabular) {
           flush();
-          const table = buildTable(rows.slice(i, end), continues ? carried : undefined);
+          const table = buildTable(rows.slice(i, end), page.rules, continues ? carried : undefined);
           blocks.push(table.block);
           const last = l === lists.length - 1 && end === rows.length;
           if (last && rows[end - 1]!.y > 0.7 * page.height) open = { table, page: page.number };

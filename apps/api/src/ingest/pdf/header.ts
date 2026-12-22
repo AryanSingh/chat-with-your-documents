@@ -1,4 +1,4 @@
-import { isValue, isYear, overlaps, type Interval, type Row, type Segment } from './geometry';
+import { isValue, isYear, overlaps, type Interval, type Row, type Rule, type Segment } from './geometry';
 
 const allBold = (row: Row) => row.segments.every((s) => s.bold);
 const beyondFirst = (row: Row, columns: Interval[]) => row.segments.filter((s) => !columns[0] || !overlaps(columns[0], s));
@@ -31,6 +31,22 @@ export function headerRowCount(rows: Row[], columns: Interval[]): number {
 
 const centre = (i: Interval) => (i.x + i.x1) / 2;
 
+/**
+ * A rule drawn between a title and the row below, under that title alone, shows exactly what it spans.
+ */
+function ruled(columns: Interval[], row: Row, below: Row, s: Segment, rules: Rule[]): number[] {
+  const rule = rules.find(
+    (l) =>
+      l.y > row.y - 1 &&
+      l.y < below.y - 0.5 * below.size &&
+      l.x <= centre(s) &&
+      l.x1 >= centre(s) &&
+      row.segments.every((other) => other === s || centre(other) < l.x || centre(other) > l.x1),
+  );
+  if (!rule) return [];
+  return columns.flatMap((c, i) => (i > 0 && centre(c) >= rule.x && centre(c) <= rule.x1 ? [i] : []));
+}
+
 /** Columns a title above the lowest header row stands for. */
 function spanned(columns: Interval[], segments: Segment[], s: Segment): number[] {
   // A group title is usually centred over an equal share of the value columns, and narrower than it.
@@ -51,7 +67,7 @@ function spanned(columns: Interval[], segments: Segment[], s: Segment): number[]
  * One title per column (the first may be blank), or null whenever the mapping is in doubt.
  * A wrong column name is a wrong answer; no name is only a harder question.
  */
-export function mapHeader(columns: Interval[], headerRows: Row[], body: Row[]): string[] | null {
+export function mapHeader(columns: Interval[], headerRows: Row[], body: Row[], rules: Rule[]): string[] | null {
   if (!headerRows.length || columns.length < 2) return null;
   const titles = columns.map(() => [] as string[]);
   for (const [r, row] of headerRows.entries()) {
@@ -59,8 +75,9 @@ export function mapHeader(columns: Interval[], headerRows: Row[], body: Row[]): 
     const grouped = !lowest && row.segments.length < headerRows.at(-1)!.segments.length;
     for (const s of row.segments) {
       const direct = columns.flatMap((c, i) => (overlaps(c, s) ? [i] : []));
-      const targets = grouped ? spanned(columns, row.segments, s) : direct;
-      if (targets.length === 0 || (!grouped && targets.length > 1)) return null;
+      const underlined = lowest ? [] : ruled(columns, row, headerRows[r + 1]!, s, rules);
+      const targets = underlined.length ? underlined : grouped ? spanned(columns, row.segments, s) : direct;
+      if (targets.length === 0 || (!grouped && !underlined.length && targets.length > 1)) return null;
       for (const i of targets) titles[i]!.push(s.text);
     }
   }

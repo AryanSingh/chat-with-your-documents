@@ -6,6 +6,9 @@ export type Item = { text: string; x: number; x1: number; y: number; size: numbe
 /** Text separated from its neighbours by more than a word space: a candidate table cell. */
 export type Segment = { text: string; x: number; x1: number; size: number; bold: boolean; box: Bbox };
 
+/** A horizontal line drawn on the page. */
+export type Rule = { y: number; x: number; x1: number };
+
 export type Row = { page: number; y: number; size: number; segments: Segment[] };
 
 export type Interval = { x: number; x1: number };

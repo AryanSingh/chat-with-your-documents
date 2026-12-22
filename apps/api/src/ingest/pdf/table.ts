@@ -1,5 +1,5 @@
 import type { Block, Line } from '../types';
-import { isValue, rowBox, rowText, union, type Interval, type Row } from './geometry';
+import { isValue, rowBox, rowText, union, type Interval, type Row, type Rule } from './geometry';
 import { cellsOf, findColumns, fitColumns } from './grid';
 import { headerRowCount, mapHeader } from './header';
 
@@ -50,7 +50,9 @@ function mergeWrapped(rows: Row[], cells: (string[] | null)[]): { cells: string[
       gap < 0.8 * pitch &&
       gap <= 1.45 * row.size &&
       own.some((c) => !c) &&
-      own.every((c, j) => !c || (above.cells![j] && !isValue(c)));
+      own.every((c, j) => !c || (above.cells![j] && !isValue(c))) &&
+      // A new label in the first column is usually a section title; a wrapped one carries on mid-phrase.
+      (!own[0] || /^[\p{Ll}(&]/u.test(own[0]));
     if (wraps) {
       above.cells = above.cells!.map((c, j) => (own[j] ? `${c} ${own[j]}` : c));
       above.rows.push(row);
@@ -59,27 +61,27 @@ function mergeWrapped(rows: Row[], cells: (string[] | null)[]): { cells: string[
   return out;
 }
 
+/** A lone first cell is a label or section title inside the table, so it is kept as written. */
 const format = (cells: string[], header: string[] | null) =>
-  header
+  header && cells.slice(1).some(Boolean)
     ? cells.flatMap((c, i) => (c ? [header[i] ? `${header[i]}: ${c}` : c] : [])).join(' | ')
     : cells.join(' | ').replace(/(?: \| )+$/, '');
 
 const line = (rows: Row[], text: string): Line => ({ page: rows[0]!.page, text, bbox: rows.map(rowBox).reduce(union) });
 
 /** Builds a table block. `previous` is a table that ended on the page before and may carry on here. */
-export function buildTable(rows: Row[], previous?: Table): Table {
+export function buildTable(rows: Row[], rules: Rule[], previous?: Table): Table {
   const fitted = previous?.header ? fitColumns(previous.columns, rows) : null;
   const columns = fitted ?? findColumns(rows);
   const headerCount = headerRowCount(rows, columns);
   const headerRows = rows.slice(0, headerCount);
   const body = rows.slice(headerCount);
-  let header = mapHeader(columns, headerRows, body);
+  let header = mapHeader(columns, headerRows, body, rules);
   // Carry titles over only to rows that have none of their own and hold values, like the rows above them.
   if (headerCount === 0 && fitted && rows[0]!.segments.some((s) => isValue(s.text))) header = previous!.header;
 
   const lines = headerRows.map((r) => line([r], r.segments.map((s) => s.text).join(' | ')));
-  // A lone label (a section title inside the table) is kept as written.
-  const cells = body.map((r) => (multi(r) || columns.length < 2 ? cellsOf(columns, r) : (cellsOf(columns, r) ?? null)));
+  const cells = body.map((r) => cellsOf(columns, r));
   for (const group of mergeWrapped(body, cells)) {
     const text = group.cells ? format(group.cells, header) : group.rows.map(rowText).join(' ');
     // A row with an unplaceable cell is written without titles rather than with the wrong ones.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectKind, ingest, UnreadableFile } from '../../src/ingest/index';
 import type { IngestResult } from '../../src/ingest/types';
 import { LONG_REPORT_PAGES, OSPREY, prices, regions } from '../fixtures/data';
-import { newDoc, row, write, type Column } from '../fixtures/draw';
+import { newDoc, row, rule, write, type Column } from '../fixtures/draw';
 import { fixture } from './helpers';
 
 const read = async (name: string) => ingest(await fixture(name), 'pdf');
@@ -72,6 +72,37 @@ describe('PDF tables', () => {
     const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
     expect(lines).toContain('11 | 21 | 31');
     expect(lines.join('\n')).not.toMatch(/Alpha:|Beta:/);
+  });
+
+  it('uses the rule under an off-centre group title to find the columns it covers', async () => {
+    const { pdf, regular } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 40 }, ...[180, 240, 300, 360, 420, 480].map((x) => ({ x, align: 'right' as const }))];
+    write(page, regular, '2025', 215, 80);
+    write(page, regular, '2026', 330, 80);
+    rule(page, 160, 245, 84);
+    rule(page, 270, 485, 84);
+    row(page, regular, columns, ['', 'Q3', 'Q4', 'Q1', 'Q2', 'Q3', 'Q4'], 96);
+    row(page, regular, columns, ['Loans', '11', '12', '13', '14', '15', '16'], 112);
+    row(page, regular, columns, ['Cards', '21', '22', '23', '24', '25', '26'], 124);
+    // 2025 covers two columns and 2026 four: nothing but the rules says so.
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('Loans | 2025 Q3: 11 | 2025 Q4: 12 | 2026 Q1: 13 | 2026 Q2: 14 | 2026 Q3: 15 | 2026 Q4: 16');
+  });
+
+  it('does not fold a section label into the row above it', async () => {
+    const { pdf, regular, bold } = await newDoc();
+    const page = pdf.addPage([595, 842]);
+    const columns: Column[] = [{ x: 60 }, { x: 300, align: 'right' }];
+    row(page, bold, columns, ['Loan', 'Rate'], 80);
+    row(page, regular, [{ x: 72 }, columns[1]!], ['60-month', '7.5'], 100);
+    row(page, regular, [{ x: 72 }, columns[1]!], ['72-month', '7.8'], 112);
+    write(page, regular, 'Credit card plans', 60, 124);
+    row(page, regular, [{ x: 72 }, columns[1]!], ['All accounts', '21.2'], 148);
+    row(page, regular, [{ x: 72 }, columns[1]!], ['Assessed interest', '22.4'], 172);
+    const lines = linesOf(await ingest(await pdf.save(), 'pdf')).map((l) => l.text);
+    expect(lines).toContain('Loan: 72-month | Rate: 7.8');
+    expect(lines).toContain('Credit card plans');
   });
 
   it('accepts a reprinted header and does not repeat it as data', async () => {
