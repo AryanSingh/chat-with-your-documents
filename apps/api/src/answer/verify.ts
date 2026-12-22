@@ -1,0 +1,163 @@
+/**
+ * The product's central promise lives here: a statement is shown only if code, not a
+ * prompt, has found its quote in the source and its numbers in the quote.
+ */
+import type { Highlight } from '@app/shared';
+import type { LineSpan } from '../ingest/types.js';
+
+export type Source = {
+  /** The label we gave this passage in the prompt, such as "S3". */
+  alias: string;
+  documentName: string;
+  heading: string | null;
+  content: string;
+  lines: LineSpan[];
+};
+export type DraftClaim = { text: string; evidence: { source: string; quote: string }[] };
+export type VerifiedEvidence = {
+  alias: string;
+  /** Copied from the document, not from the model. */
+  quote: string;
+  /** Every full line the quote touches, for the support check. */
+  context: string;
+  highlights: Highlight[];
+};
+export type VerifiedClaim = { text: string; evidence: VerifiedEvidence[] };
+
+export function verifyClaim(
+  claim: DraftClaim,
+  sources: ReadonlyMap<string, Source>,
+  question: string,
+): VerifiedClaim | null {
+  const text = claim.text.trim();
+  if (!text || claim.evidence.length === 0) return null;
+
+  const evidence: VerifiedEvidence[] = [];
+  const numberPool = [question];
+  for (const { source: alias, quote } of claim.evidence) {
+    const source = sources.get(alias);
+    const hit = source && locateQuote(source.content, quote);
+    // One bad quote sinks the whole claim: we cannot tell which part it was holding up.
+    if (!hit) return null;
+
+    const touched = source.lines.filter((l) => l.start < hit.end && l.end > hit.start);
+    const from = Math.min(hit.start, ...touched.map((l) => l.start));
+    const to = Math.max(hit.end, ...touched.map((l) => l.end));
+    const quoted = source.content.slice(hit.start, hit.end);
+    evidence.push({
+      alias,
+      quote: quoted,
+      context: source.content.slice(from, to),
+      highlights: touched.flatMap((l) => (l.bbox ? [{ page: l.page, bbox: l.bbox }] : [])),
+    });
+    numberPool.push(quoted, source.documentName, source.heading ?? '');
+  }
+  return unsupportedNumbers(text, numberPool).length === 0 ? { text, evidence } : null;
+}
+
+// ---- quotes
+
+const MIN_QUOTE_CHARS = 8;
+
+/** Finds `quote` in `content`, ignoring differences that never change meaning. */
+export function locateQuote(content: string, quote: string): { start: number; end: number } | null {
+  const haystack = normalise(content);
+  const needle = normalise(quote).text.trim().replace(/^['"]+|['"]+$/g, '').trim();
+  if (!needle) return null;
+
+  for (let at = haystack.text.indexOf(needle); at !== -1; at = haystack.text.indexOf(needle, at + 1)) {
+    const end = at + needle.length;
+    if (splitsWordOrNumber(haystack.text, at, end)) continue;
+    const start = haystack.origin[at] ?? 0;
+    const last = haystack.origin[end - 1] ?? start;
+    const stop = last + (content.codePointAt(last)! > 0xffff ? 2 : 1);
+    if (needle.length >= MIN_QUOTE_CHARS || isWholeCell(content, start, stop)) return { start, end: stop };
+  }
+  return null;
+}
+
+/** Lower-cased text with one space per gap, plus the original offset of every character. */
+function normalise(input: string): { text: string; origin: number[] } {
+  let text = '';
+  const origin: number[] = [];
+  let offset = 0;
+  for (const char of input) {
+    for (const c of simplify(char)) {
+      if (c === ' ' && (text === '' || text.endsWith(' '))) continue;
+      text += c;
+      origin.push(offset);
+    }
+    offset += char.length;
+  }
+  return { text, origin };
+}
+
+function simplify(char: string): string {
+  if (/[\u00AD\u200B-\u200D\u2060\uFEFF]/.test(char)) return '';
+  if (/[\s|]/.test(char)) return ' ';
+  if (/[‘’‚‛′`]/.test(char)) return "'";
+  if (/[“”„‟″«»]/.test(char)) return '"';
+  if (/[‐‑‒–—―−]/.test(char)) return '-';
+  return char.normalize('NFKC').toLowerCase();
+}
+
+/** "200" must not match inside "1,200", nor "lawful" inside "unlawful". */
+function splitsWordOrNumber(text: string, start: number, end: number): boolean {
+  const joins = (left: string, right: string) => {
+    if (/[\p{L}\p{N}]$/u.test(left) && /^[\p{L}\p{N}]/u.test(right)) return true;
+    return (/\d$/.test(left) && /^[.,]\d/.test(right)) || (/\d[.,]$/.test(left) && /^\d/.test(right));
+  };
+  const cut = (at: number) => joins(text.slice(Math.max(0, at - 2), at), text.slice(at, at + 2));
+  return cut(start) || cut(end);
+}
+
+function isWholeCell(content: string, start: number, end: number): boolean {
+  const before = content.slice(0, start).trimEnd();
+  const after = content.slice(end).trimStart();
+  const newlineBefore = /\n\s*$/.test(content.slice(0, start));
+  const newlineAfter = /^\s*\n/.test(content.slice(end));
+  const opens = before === '' || newlineBefore || /[|:]$/.test(before);
+  const closes = after === '' || newlineAfter || after.startsWith('|');
+  return opens && closes;
+}
+
+// ---- numbers
+
+/** Numbers in `text` that appear nowhere in `evidence`. The model may not calculate. */
+export function unsupportedNumbers(text: string, evidence: string[]): string[] {
+  const known = new Set<string>();
+  for (const passage of evidence) {
+    const plain = passage.normalize('NFKC');
+    for (const token of numbersIn(plain)) for (const reading of readings(token)) known.add(reading);
+    // Some languages group digits with spaces: "1 200".
+    for (const [spaced] of plain.matchAll(/(?<!\d)\d{1,3}(?: \d{3})+(?!\d)/g)) known.add(spaced.replaceAll(' ', ''));
+  }
+  return numbersIn(text.normalize('NFKC')).filter((token) => !readings(token).some((r) => known.has(r)));
+}
+
+function numbersIn(text: string): string[] {
+  return text.match(/\d+(?:[.,']\d+)*/g) ?? [];
+}
+
+/** "1.200" is twelve hundred in Berlin and one-point-two in Boston, so keep both readings. */
+function readings(token: string): string[] {
+  const digits = token.replaceAll("'", '');
+  const separators = digits.match(/[.,]/g) ?? [];
+  if (separators.length === 0) return [canonical(digits, '')];
+
+  const last = Math.max(digits.lastIndexOf('.'), digits.lastIndexOf(','));
+  const whole = digits.slice(0, last).replace(/[.,]/g, '');
+  const tail = digits.slice(last + 1);
+  const asDecimal = canonical(whole, tail);
+  const asGrouped = canonical(whole + tail, '');
+
+  if (new Set(separators).size > 1) return [asDecimal];
+  if (separators.length > 1) return [asGrouped];
+  return tail.length === 3 ? [asGrouped, asDecimal] : [asDecimal];
+}
+
+function canonical(whole: string, fraction: string): string {
+  const w = whole.replace(/^0+(?=\d)/, '');
+  const f = fraction.replace(/0+$/, '');
+  return f ? `${w}.${f}` : w;
+}

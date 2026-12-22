@@ -1,0 +1,128 @@
+import { describe, expect, it } from 'vitest';
+import { locateQuote, unsupportedNumbers, verifyClaim, type Source } from '../../src/answer/verify.js';
+
+const content = [
+  'The monthly rent is 1,200.00 EUR, payable on the first day.',
+  'Either party may end this lease with 60 days’ written notice.',
+  'Plan: Pro | Monthly: 49 | Yearly: 490',
+].join('\n');
+
+function source(text = content, over: Partial<Source> = {}): Source {
+  let offset = 0;
+  const lines = text.split('\n').map((line, i) => {
+    const span = { start: offset, end: offset + line.length, page: 1, bbox: [0, i * 10, 100, i * 10 + 10] as [number, number, number, number] };
+    offset += line.length + 1;
+    return span;
+  });
+  return { alias: 'S1', documentName: 'lease.pdf', heading: null, content: text, lines, ...over };
+}
+const sources = (s = source()) => new Map([[s.alias, s]]);
+const claim = (text: string, quote: string, src = 'S1') => ({ text, evidence: [{ source: src, quote }] });
+
+describe('locateQuote', () => {
+  it('finds a verbatim quote and returns its offsets', () => {
+    const hit = locateQuote(content, 'monthly rent is 1,200.00 EUR');
+    expect(hit && content.slice(hit.start, hit.end)).toBe('monthly rent is 1,200.00 EUR');
+  });
+
+  it.each([
+    ['case', 'THE MONTHLY RENT'],
+    ['straight apostrophe for a curly one', "60 days' written notice"],
+    ['line breaks and extra spaces', 'payable on\n  the first   day'],
+    ['a quote running across lines', 'first day. Either party may end'],
+    ['wrapping quotation marks', '"Either party may end this lease"'],
+    ['cell separators written differently', 'Plan: Pro, Monthly: 49'.replace(',', ' |')],
+  ])('tolerates %s', (_name, quote) => {
+    expect(locateQuote(content, quote)).not.toBeNull();
+  });
+
+  it('maps offsets correctly when normalising changes the length', () => {
+    const text = 'Of\uFB01ce\u200B   space: 40 m² available now';
+    const hit = locateQuote(text, 'space: 40 m2 available');
+    expect(hit && text.slice(hit.start, hit.end)).toBe('space: 40 m² available');
+  });
+
+  it.each([
+    ['text that is not there', 'pets are allowed in the flat'],
+    ['a paraphrase', 'the rent each month is 1,200.00'],
+    ['stitching with an ellipsis', 'The monthly rent ... 60 days'],
+    ['a fragment too short to mean anything', 'may'],
+    ['an empty quote', '  '],
+  ])('rejects %s', (_name, quote) => {
+    expect(locateQuote(content, quote)).toBeNull();
+  });
+
+  it('does not match inside a longer number or word', () => {
+    expect(locateQuote('Total fee: 11,200 EUR per year', '1,200 EUR per year')).toBeNull();
+    expect(locateQuote('Total fee: 1,200 EUR per year', '200 EUR per year')).toBeNull();
+    expect(locateQuote('This is unlawful conduct here', 'lawful conduct')).toBeNull();
+  });
+
+  it('accepts a short quote only when it is a whole cell or line', () => {
+    expect(locateQuote('Plan: Pro | Monthly: 49', '49')).not.toBeNull();
+    expect(locateQuote('Plan: Pro | Monthly: 49 to 60', '49')).toBeNull();
+    expect(locateQuote('Status\nPaid\nDue', 'Paid')).not.toBeNull();
+  });
+});
+
+describe('unsupportedNumbers', () => {
+  it.each([
+    ['Rent is 1200', '1,200.00 EUR'],
+    ['Rent is 1,200', '1.200,00 EUR'],
+    ['Rent is 1,200', '1 200 EUR'],
+    ['Worth 1,00,000', 'Rs 100000'],
+    ['Up 4.5%', 'up 4.50 %'],
+    ['Due 12 March 2026', '2026-03-12'],
+    ['Region R-57 in Q3', 'Region: R-57 | Q3: 4'],
+  ])('accepts "%s" from "%s"', (text, evidence) => {
+    expect(unsupportedNumbers(text, [evidence])).toEqual([]);
+  });
+
+  it.each([
+    ['Notice is 90 days', '60 days', ['90']],
+    ['Rent is 1,250', '1,200', ['1,250']],
+    ['Total is 98', '49 | 49', ['98']],
+    ['Up 45%', 'up 4.5%', ['45']],
+  ])('rejects "%s" from "%s"', (text, evidence, missing) => {
+    expect(unsupportedNumbers(text, [evidence])).toEqual(missing);
+  });
+});
+
+describe('verifyClaim', () => {
+  it('keeps a claim whose quote and numbers check out, with highlights', () => {
+    const result = verifyClaim(claim('Rent is EUR 1,200.', 'monthly rent is 1,200.00 EUR'), sources(), '');
+    expect(result).toMatchObject({ text: 'Rent is EUR 1,200.', evidence: [{ alias: 'S1', quote: 'monthly rent is 1,200.00 EUR' }] });
+    expect(result?.evidence[0]?.highlights).toEqual([{ page: 1, bbox: [0, 0, 100, 10] }]);
+  });
+
+  it('shows the document’s own words, not the model’s copy of them', () => {
+    const result = verifyClaim(claim('60 days', "EITHER PARTY may end this lease with 60 days' written"), sources(), '');
+    expect(result?.evidence[0]?.quote).toBe('Either party may end this lease with 60 days’ written');
+  });
+
+  it('gives the support check the whole line, so a trimmed quote cannot hide a "not"', () => {
+    const s = source('The tenant may not keep pets in the flat.');
+    const result = verifyClaim(claim('Pets are fine', 'keep pets in the flat'), sources(s), '');
+    expect(result?.evidence[0]?.context).toBe('The tenant may not keep pets in the flat.');
+  });
+
+  it('withholds the claim when any one of its quotes is invented', () => {
+    const c = { text: 'Rent is 1,200', evidence: [{ source: 'S1', quote: 'monthly rent is 1,200.00' }, { source: 'S1', quote: 'made up evidence' }] };
+    expect(verifyClaim(c, sources(), '')).toBeNull();
+  });
+
+  it.each([
+    ['an unknown source', claim('Rent is 1,200', 'monthly rent is 1,200.00', 'S99')],
+    ['no evidence', { text: 'Rent is 1,200', evidence: [] }],
+    ['a number missing from the quote', claim('Notice is 90 days', '60 days’ written notice')],
+    ['an empty statement', claim('  ', 'monthly rent is 1,200.00')],
+  ])('withholds a claim with %s', (_name, c) => {
+    expect(verifyClaim(c, sources(), '')).toBeNull();
+  });
+
+  it('lets a claim repeat a number from the question, the file name or the heading', () => {
+    const s = source(content, { documentName: 'lease-2026.pdf', heading: 'Section 7' });
+    const c = claim('Under section 7 of the 2026 lease, rent is 1,200, not 1,500.', 'monthly rent is 1,200.00');
+    expect(verifyClaim(c, sources(s), 'Is rent 1500?')).not.toBeNull();
+  });
+});
