@@ -4,6 +4,7 @@ import { getDocument, OPS, Util } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { sanitize } from '../sanitize';
 import { UnreadableFile, type Bbox } from '../types';
 import type { Item, Rule } from './geometry';
+import { UnknownGlyphs } from './glyphs';
 
 export const MAX_PAGES = 1000;
 
@@ -61,14 +62,16 @@ function orient(number: number, glyphs: Glyphs[], paths: number[][], width: numb
 type PdfPage = Awaited<ReturnType<Awaited<ReturnType<typeof getDocument>['promise']>['getPage']>>;
 
 /** Bounding boxes, in viewport coordinates, of the paths a page draws. Only the thin ones matter later. */
-async function drawnPaths(page: PdfPage, view: number[]): Promise<number[][]> {
+async function drawnPaths(page: PdfPage, view: number[], unknown: UnknownGlyphs): Promise<number[][]> {
   const { fnArray, argsArray } = await page.getOperatorList();
   const stack: number[][] = [];
   let ctm = view;
   const out: number[][] = [];
   for (const [i, fn] of fnArray.entries()) {
     const args = argsArray[i] as unknown[];
-    if (fn === OPS.save) stack.push(ctm);
+    if (fn === OPS.setFont) unknown.setFont(args[0] as string);
+    else if (fn === OPS.showText) unknown.show(args[0] as unknown[]);
+    else if (fn === OPS.save) stack.push(ctm);
     else if (fn === OPS.restore) ctm = stack.pop() ?? ctm;
     else if (fn === OPS.transform) ctm = Util.transform(ctm, args) as number[];
     else if (fn === OPS.constructPath && args[2]) {
@@ -84,7 +87,9 @@ async function readPage(page: PdfPage, number: number): Promise<PageItems> {
   const viewport = page.getViewport({ scale: 1 });
   const { items } = await page.getTextContent();
   // Reading the operator list also loads the fonts, whose real names tell us what is bold.
-  const paths = items.length ? await drawnPaths(page, viewport.transform) : [];
+  const unknown = new UnknownGlyphs();
+  const paths = items.length ? await drawnPaths(page, viewport.transform, unknown) : [];
+  const repaired = unknown.recover((id) => (page.commonObjs.has(id) ? (page.commonObjs.get(id) as object) : undefined));
   const bold = new Map<string, boolean>();
   const isBold = (font: string) => {
     let known = bold.get(font);
@@ -96,7 +101,9 @@ async function readPage(page: PdfPage, number: number): Promise<PageItems> {
   };
   const glyphs = items.flatMap((item): Glyphs[] => {
     if (!('str' in item)) return [];
-    const raw = sanitize(item.str).replace(/\s+/g, ' ');
+    const repair = repaired.get(item.fontName);
+    const str = repair ? item.str.replaceAll('\uFFFD', repair) : item.str;
+    const raw = sanitize(str).replace(/\s+/g, ' ');
     // A run of nothing but dots is judged with its neighbours, when rows are built.
     const stripped = /^[.·… ]+$/.test(raw) ? raw : raw.replace(LEADERS, ' ');
     const text = stripped.trim();
@@ -121,6 +128,8 @@ export async function readPdf(bytes: Uint8Array): Promise<PageItems[]> {
     cMapUrl: join(assets, 'cmaps/'),
     cMapPacked: true,
     verbosity: 0,
+    // Needed to see glyph names when a character has no Unicode mapping.
+    fontExtraProperties: true,
   });
   try {
     const pdf = await task.promise;
