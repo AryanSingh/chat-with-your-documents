@@ -1,11 +1,14 @@
 import type { Sql } from '../db/index.js';
 import type { Embed, LineSpan } from '../ingest/types.js';
+import { chooseContext } from './context.js';
 import type { Source } from './verify.js';
 
 /** Small libraries are sent whole: retrieval can miss, reading everything cannot. */
 export const CONTEXT_CHARS = 60_000;
 const CANDIDATES = 40;
 const TOP = 14;
+/** How far around a hit to look for the rest of its table. */
+const REACH = 25;
 
 export type Passage = Source & { documentId: string; versionId: string; version: number; ordinal: number; page: number | null; aiDirected: boolean };
 export type Scope = { ready: string[]; excluded: { documentId: string; versionId: string; name: string }[] };
@@ -62,17 +65,13 @@ export async function search(sql: Sql, embed: Embed, versions: string[], questio
     [versions, `[${vector!.join(',')}]`, question],
   );
   const ids = rows.map((r) => r.id);
-  // Neighbours restore the sentence before and the row after, which ranking alone cuts off.
   const around = await load(
     sql,
-    `EXISTS (SELECT 1 FROM chunks hit WHERE hit.id = ANY($1) AND hit.version_id = c.version_id AND abs(hit.ordinal - c.ordinal) <= 1)`,
+    `EXISTS (SELECT 1 FROM chunks hit WHERE hit.id = ANY($1) AND hit.version_id = c.version_id AND abs(hit.ordinal - c.ordinal) <= ${REACH})`,
     [ids],
   );
   const byId = new Map(around.map((p) => [p.id, p]));
-  const closest = ids.flatMap((id) => byId.get(id) ?? []);
-  // Hits have priority over neighbours if the budget runs out; the model still reads in document order.
-  const kept = new Set(fit([...closest, ...around.filter((p) => !ids.includes(p.id))]).map((p) => p.id));
-  return { passages: around.filter((p) => kept.has(p.id)), closest: closest.slice(0, 3) };
+  return { passages: chooseContext(ids, around, CONTEXT_CHARS), closest: ids.slice(0, 3).flatMap((id) => byId.get(id) ?? []) };
 }
 
 function fit<T extends Passage>(passages: T[]): T[] {
@@ -84,21 +83,21 @@ function fit<T extends Passage>(passages: T[]): T[] {
   });
 }
 
-type Loaded = Passage & { id: string };
+type Loaded = Passage & { id: string; kind: string };
 
 async function load(sql: Sql, where: string, params: unknown[]): Promise<Loaded[]> {
   const { rows } = await sql.query<{
-    id: string; document_id: string; version_id: string; number: number; name: string; ordinal: number; heading: string | null;
+    id: string; document_id: string; version_id: string; number: number; name: string; ordinal: number; kind: string; heading: string | null;
     content: string; lines: LineSpan[]; page_start: number; page_count: number | null; ai_directed: boolean;
   }>(
-    `SELECT c.id, d.id AS document_id, c.version_id, v.number, d.name, c.ordinal, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed
+    `SELECT c.id, d.id AS document_id, c.version_id, v.number, d.name, c.ordinal, c.kind, c.heading, c.content, c.lines, c.page_start, v.page_count, c.ai_directed
        FROM chunks c JOIN versions v ON v.id = c.version_id JOIN documents d ON d.current_version_id = v.id
       WHERE v.status = 'ready' AND ${where}
       ORDER BY d.name, d.id, c.ordinal`,
     params,
   );
   return rows.map((r, i) => ({
-    id: r.id, alias: `S${i + 1}`, documentId: r.document_id, versionId: r.version_id, version: r.number, documentName: r.name, ordinal: r.ordinal,
+    id: r.id, alias: `S${i + 1}`, documentId: r.document_id, versionId: r.version_id, version: r.number, documentName: r.name, ordinal: r.ordinal, kind: r.kind,
     heading: r.heading, content: r.content, lines: r.lines, page: r.page_count === null ? null : r.page_start, aiDirected: r.ai_directed,
   }));
 }

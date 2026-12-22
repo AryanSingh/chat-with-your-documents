@@ -32,7 +32,7 @@ Reply with JSON: {"claims":[{"text":"...","evidence":[{"source":"S1","quote":"..
 Rules:
 - Each claim is one self-contained statement that helps answer the question, in the language of the question. Put the direct answer first. Use as few claims as needed.
 - Each claim needs evidence: the source label and a quote copied character for character from that source, long enough to prove the claim by itself. For a table row, copy the cells including the names before the colons.
-- Every number and date in a claim must appear in its quotes. Do not calculate, convert, add up, count or round. If the question needs a calculation, give the figures it needs and say that they are not combined.
+- Every number and date in a claim must appear in its quotes. Do not calculate, convert, add up, count or round. If the question needs a calculation, give the figures it needs, as stated.
 - Keep conditions, exceptions, units and time periods that change the meaning.
 - State only what the quotes say. Do not comment on the sources, for example that a unit, date or detail is missing: such a remark cannot be proven by a quote, so the whole claim would be discarded.
 - If sources disagree, give one claim for each and name the document in the claim.
@@ -63,7 +63,7 @@ export function checkRequest(question: string, claims: VerifiedClaim[], sources:
 
 For each item decide:
 - "supported": true only if the evidence alone proves the whole statement, including who, what, amount, unit, period, condition and negation. The row and column of a table value must match the statement. If anything is missing, stronger than the evidence, or uncertain, answer false.
-- "relevant": true if the statement helps answer the question.
+- "relevant": true only if the statement gives what the question asks for, or a rule or figure the reader needs to work it out. False if it is merely about the same topic, answers a different question, or only says that information is missing.
 
 Reply with JSON: {"results":[{"id":"C1","supported":true,"relevant":true}]} with one result for every item.
 
