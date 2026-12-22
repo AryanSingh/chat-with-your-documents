@@ -34,6 +34,18 @@ Feature: Answers I can rely on
     When I ask "Who can end the lease?"
     Then I am told the answer was not found
 
+  Scenario: A misquote gets one chance to be corrected, under the same checks
+    Given the model claims "The monthly rent is 1,200 EUR." misquoting it first and then quoting "monthly rent is 1,200 EUR"
+    When I ask "How much is the rent?"
+    Then the answer contains "The monthly rent is 1,200 EUR."
+    And the model was asked to answer 2 times
+
+  Scenario: A repeated misquote is withheld
+    Given the model claims "Pets are allowed." quoting "pets are allowed in the flat"
+    When I ask "Can I keep a dog?"
+    Then I am told the answer was not found
+    And the model was asked to answer 2 times
+
   Scenario: Supported statements survive when others are withheld
     Given the model claims "The monthly rent is 1,200 EUR." quoting "monthly rent is 1,200 EUR"
     And the model claims "Rent rises yearly." quoting "rent rises every year"

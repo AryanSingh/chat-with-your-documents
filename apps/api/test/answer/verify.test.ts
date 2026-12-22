@@ -142,3 +142,20 @@ describe('verifyClaim', () => {
     expect(verifyClaim(claim('The late fee is 500 dollars.', 'late fee is 250 dollars'), sources(s), 'Is the late fee 500 dollars?')).toBeNull();
   });
 });
+
+describe('quotes from table rows', () => {
+  const table = 'Year: 2008 | Bills: 1.48 | Bonds: 4.28 | 10-year: 3.66\nYear: 2009 | Bills: .16 | Bonds: 4.08 | 10-year: 3.26';
+  const check = (text: string, quote: string) => verifyClaim(claim(text, quote), sources(source(table)), '');
+
+  it('accepts exact cells of one row with the cells between them left out', () => {
+    const result = check('The 10-year yield in 2009 was 3.26.', 'Year: 2009 | 10-year: 3.26');
+    expect(result?.evidence[0]?.quote).toBe('Year: 2009 | … | 10-year: 3.26');
+    expect(result?.evidence[0]?.highlights).toHaveLength(1);
+  });
+  it.each([
+    ['cells from two rows', 'The 10-year yield in 2009 was 3.66.', 'Year: 2009 | 10-year: 3.66'],
+    ['part of a cell', 'The 10-year yield in 2009 was 3.2.', 'Year: 2009 | 10-year: 3.2'],
+    ['cells out of order', 'The 10-year yield in 2009 was 3.26.', '10-year: 3.26 | Year: 2009'],
+    ['a number only in a cell that was left out', 'The bond yield in 2009 was 4.08.', 'Year: 2009 | 10-year: 3.26'],
+  ])('refuses %s', (_, text, quote) => expect(check(text, quote)).toBeNull());
+});

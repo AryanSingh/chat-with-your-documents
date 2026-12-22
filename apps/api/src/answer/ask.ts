@@ -5,9 +5,9 @@ import { AppError, notFound } from '../http/errors.js';
 import type { Embed } from '../ingest/types.js';
 import { appendTurn, recentTurns, type StoredAnswer, type StoredCitation } from './history.js';
 import { ModelUnavailable, type ChatModel } from './llm.js';
-import { checkRequest, draftRequest, rewriteRequest } from './prompts.js';
+import { checkRequest, draftRequest, redraftRequest, rewriteRequest } from './prompts.js';
 import { CONTEXT_CHARS, findScope, readAll, sample, search, totalChars, type Passage, type Scope } from './retrieve.js';
-import { verifyClaim, type VerifiedClaim } from './verify.js';
+import { verifyClaim, type DraftClaim, type VerifiedClaim } from './verify.js';
 
 type Input = z.output<typeof AskRequest>;
 type Deps = { db: Db; embed: Embed; model: ChatModel | null };
@@ -46,9 +46,14 @@ async function compose({ db, embed, model }: Deps, user: string, input: Input): 
 
     const labelled = passages.map((p, i) => ({ ...p, alias: `S${i + 1}` }));
     const sources = new Map(labelled.map((p) => [p.alias, p]));
-    const draft = await model.complete(draftRequest(question, labelled, input.mode === 'overview'));
-
-    const verified = draft.claims.flatMap((c) => verifyClaim(c, sources, input.question) ?? []);
+    const request = draftRequest(question, labelled, input.mode === 'overview');
+    const verify = (claims: DraftClaim[]) => claims.flatMap((c) => verifyClaim(c, sources, input.question) ?? []);
+    let draft = await model.complete(request);
+    let verified = verify(draft.claims);
+    if (draft.claims.length > 0 && verified.length === 0) {
+      draft = await model.complete(redraftRequest(request));
+      verified = verify(draft.claims);
+    }
     const { kept, unsupported } = await supportedOnly(model, question, verified, sources);
     const withheldCount = draft.claims.length - verified.length + unsupported;
     if (kept.length === 0) return { answer: { ...empty, related, withheldCount }, excluded };

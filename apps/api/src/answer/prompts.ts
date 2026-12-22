@@ -20,6 +20,17 @@ const Draft = z.object({
   })),
 });
 
+/**
+ * Second try after every statement failed the code check; the same checks apply to it. The failed
+ * draft is not repeated here, so that only current document text is ever sent.
+ */
+export const redraftRequest = <T>(first: ModelRequest<T>): ModelRequest<T> => ({
+  ...first,
+  system: `${first.system}
+
+A first attempt was discarded because a quote was not an exact copy of its source, or a number in the statement was not in its quotes. Copy shorter quotes, character for character, and drop any detail you cannot quote. If the sources do not answer the question, reply {"claims":[]}.`,
+});
+
 export function draftRequest(question: string, sources: Source[], overview: boolean): ModelRequest<z.infer<typeof Draft>> {
   const m = marker();
   return {

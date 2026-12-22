@@ -27,6 +27,9 @@ export type VerifiedEvidence = {
 };
 export type VerifiedClaim = { text: string; evidence: VerifiedEvidence[] };
 
+/** Where a quote was found; `cells` holds the quoted cells when parts of a row were left out. */
+type Located = { start: number; end: number; cells?: string };
+
 export function verifyClaim(
   claim: DraftClaim,
   sources: ReadonlyMap<string, Source>,
@@ -40,12 +43,13 @@ export function verifyClaim(
   const names: string[] = [];
   for (const { source: alias, quote } of claim.evidence) {
     const source = sources.get(alias);
-    const hit = source && locateQuote(source.content, quote);
+    if (!source) return null;
+    const hit: Located | null = locateQuote(source.content, quote) ?? locateCells(source.content, quote);
     // One bad quote sinks the whole claim: we cannot tell which part it was holding up.
     if (!hit) return null;
 
     const touched = source.lines.filter((l) => l.start < hit.end && l.end > hit.start);
-    const copied = source.content.slice(hit.start, hit.end);
+    const copied = hit.cells ?? source.content.slice(hit.start, hit.end);
     evidence.push({
       alias,
       quote: copied,
@@ -89,6 +93,32 @@ export function locateQuote(content: string, quote: string): { start: number; en
     const last = haystack.origin[end - 1] ?? start;
     const stop = last + (content.codePointAt(last)! > 0xffff ? 2 : 1);
     if (needle.length >= MIN_QUOTE_CHARS || isWholeCell(content, start, stop)) return { start, end: stop };
+  }
+  return null;
+}
+
+/**
+ * A quote from a wide table may leave out cells in the middle. Every cell given must be a whole
+ * cell of the same row, in order. Only those cells count as quoted; the gaps are shown as "…".
+ */
+function locateCells(content: string, quote: string): Located | null {
+  const same = (s: string) => normalise(s).text.trim();
+  const wanted = quote.split('|').map(same).filter((c) => c && c !== '…' && c !== '...');
+  if (wanted.length < 2) return null;
+  let start = 0;
+  for (const row of content.split('\n')) {
+    const shown: string[] = [];
+    let next = 0;
+    let previous = -1;
+    for (const [i, cell] of row.split('|').entries()) {
+      if (next === wanted.length || same(cell) !== wanted[next]) continue;
+      if (next > 0 && i > previous + 1) shown.push('…');
+      shown.push(cell.trim());
+      previous = i;
+      next++;
+    }
+    if (next === wanted.length) return { start, end: start + row.length, cells: shown.join(' | ') };
+    start += row.length + 1;
   }
   return null;
 }

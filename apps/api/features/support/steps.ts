@@ -264,3 +264,11 @@ Then('the document has failed with a reason mentioning {string}', async function
   const document = (await this.call<DocumentSummary[]>('GET', '/documents')).body[0]!;
   assert.ok(JSON.stringify(document).includes('"failed"') && JSON.stringify(document).includes(words), JSON.stringify(document));
 });
+
+Given('the model claims {string} misquoting it first and then quoting {string}', function (this: AppWorld, text: string, quote: string) {
+  let attempts = 0;
+  this.model.claims = [{ text, quote: () => (attempts++ === 0 ? 'the rents is about 1,200 EUR monthly' : quote) }];
+});
+Then('the model was asked to answer {int} times', function (this: AppWorld, times: number) {
+  assert.equal(this.model.sent.filter((r) => r.task === 'answer').length, times);
+});
