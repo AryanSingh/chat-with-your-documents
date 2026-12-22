@@ -1,6 +1,6 @@
 import type { Block, Line } from '../types';
 import { isValue, rowBox, rowText, union, type Interval, type Row, type Rule, type Wall } from './geometry';
-import { cellsOf, findColumns, fitColumns, splitByColumns } from './grid';
+import { cellsOf, findColumns, joinTitleColumns, fitColumns, splitByColumns } from './grid';
 import { headerRowCount, mapHeader } from './header';
 
 export type Table = { columns: Interval[]; header: string[] | null; block: Block };
@@ -106,7 +106,9 @@ const line = (rows: Row[], text: string): Line => ({ page: rows[0]!.page, text, 
 export function buildTable(rows: Row[], page: { rules: Rule[]; walls: Wall[] }, caption: Line[], previous?: Table): Table {
   const { rules } = page;
   const fitted = previous?.header ? fitColumns(previous.columns, rows) : null;
-  const columns = fitted ?? findColumns(rows);
+  // Titles carried from the page before are matched to columns by position, so those stay as they are.
+  const carriesTitles = fitted !== null && headerRowCount(rows.map((r) => splitByColumns(fitted, r)), fitted) === 0;
+  const columns = carriesTitles ? fitted! : joinTitleColumns(fitted ?? findColumns(rows), rows);
   rows = rows.map((r) => splitByColumns(columns, r));
   const headerCount = headerRowCount(rows, columns);
   const headerRows = rows.slice(0, headerCount);
