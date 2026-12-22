@@ -3,6 +3,7 @@
  *   npm run eval -- <folder with questions.json and docs/> [--url http://localhost:3000] [--only id,id]
  * A wrong answer and a missing answer are counted separately, because they are not equally bad.
  */
+import { has, states } from './score.js';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -45,17 +46,11 @@ async function call<T>(account: Account, method: string, route: string, body?: u
   return JSON.parse(text) as T;
 }
 
-const flat = (s: string) => s.normalize('NFKC').toLowerCase().replace(/(?<=\d)[,\s](?=\d{2,3}\b)/g, '').replace(/[–—‑]/g, '-').replace(/\s+/g, ' ');
-const has = (answer: string, wanted: string) => {
-  const escaped = flat(wanted).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?<![\\d.]|\\p{L})${escaped}(?![\\d]|\\.\\d|\\p{L})`, 'u').test(flat(answer));
-};
-
 function judge(q: Question, answer: Answer): { outcome: Outcome; pageOk: boolean | null } {
   const text = answer.claims.map((c) => c.text).join('\n');
   if (!q.answerable) return { outcome: answer.status === 'answered' ? 'wrong' : 'refused', pageOk: null };
   if (answer.status !== 'answered') return { outcome: 'missed', pageOk: null };
-  const right = q.expected.every((e) => has(text, e)) && q.anyOf.every((options) => options.some((o) => has(text, o))) && !q.forbidden.some((f) => has(text, f));
+  const right = q.expected.every((e) => states(text, e)) && q.anyOf.every((options) => options.some((o) => states(text, o))) && !q.forbidden.some((f) => has(text, f));
   const pages = answer.claims.flatMap((c) => c.citations.map((x) => x.page));
   return { outcome: right ? 'correct' : 'wrong', pageOk: q.page ? pages.includes(q.page) : null };
 }
