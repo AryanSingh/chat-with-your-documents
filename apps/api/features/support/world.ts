@@ -1,4 +1,4 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -14,7 +14,7 @@ import { ScriptedModel } from './model.js';
 setDefaultTimeout(60_000);
 
 const ADMIN = process.env.TEST_DATABASE_URL ?? 'postgres://postgres:postgres@localhost:55440/postgres';
-const NAME = `docchat_bdd_${process.pid}`;
+const NAME = `docchat_bdd_${randomBytes(6).toString('hex')}`;
 let admin: pg.Client;
 let owner: pg.Pool;
 let db: Db;
