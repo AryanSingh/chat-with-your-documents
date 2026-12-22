@@ -12,6 +12,9 @@ const Env = z.object({
   LLM_BASE_URL: optional,
   LLM_API_KEY: optional,
   LLM_MODEL: optional,
+  /** Passed through when set; some reasoning models are slow without it. */
+  LLM_REASONING_EFFORT: optional,
+  LLM_TIMEOUT_SECONDS: z.coerce.number().positive().default(60),
 });
 
 export type Config = {
@@ -20,7 +23,7 @@ export type Config = {
   appUrl: string;
   appPassword: string;
   cookieSecure: boolean;
-  llm: { baseUrl: string; apiKey: string | undefined; model: string } | null;
+  llm: { baseUrl: string; apiKey: string | undefined; model: string; reasoningEffort: string | undefined; timeoutMs: number } | null;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -39,7 +42,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     appPassword: e.DATABASE_APP_PASSWORD,
     cookieSecure: e.COOKIE_SECURE,
     llm: configured && e.LLM_MODEL
-      ? { baseUrl: baseUrl.replace(/\/+$/, ''), apiKey: e.LLM_API_KEY, model: e.LLM_MODEL }
+      ? { baseUrl: baseUrl.replace(/\/+$/, ''), apiKey: e.LLM_API_KEY, model: e.LLM_MODEL, reasoningEffort: e.LLM_REASONING_EFFORT, timeoutMs: e.LLM_TIMEOUT_SECONDS * 1000 }
       : null,
   };
 }

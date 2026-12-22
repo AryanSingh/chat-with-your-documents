@@ -11,7 +11,6 @@ export class ModelUnavailable extends Error {
   override name = 'ModelUnavailable';
 }
 
-const TIMEOUT_MS = 60_000;
 const Completion = z.object({
   choices: z.array(z.object({ message: z.object({ content: z.string().nullish() }) })).min(1),
 });
@@ -28,6 +27,7 @@ export function openAiCompatible(config: NonNullable<Config['llm']>): ChatModel 
     const body = JSON.stringify({
       model: config.model,
       response_format: responseFormat,
+      ...(config.reasoningEffort && { reasoning_effort: config.reasoningEffort }),
       messages: [
         { role: 'system', content: request.system },
         { role: 'user', content: correction ? `${request.user}\n\n${correction}` : request.user },
@@ -38,7 +38,7 @@ export function openAiCompatible(config: NonNullable<Config['llm']>): ChatModel 
         method: 'POST',
         headers: { 'content-type': 'application/json', ...(config.apiKey && { authorization: `Bearer ${config.apiKey}` }) },
         body,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(config.timeoutMs),
       });
       if (response.ok) {
         return Completion.parse(await response.json()).choices[0]!.message.content ?? '';
