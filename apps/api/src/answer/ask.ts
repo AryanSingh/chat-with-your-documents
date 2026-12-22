@@ -50,9 +50,10 @@ async function compose({ db, embed, model }: Deps, user: string, input: Input): 
     const verify = (claims: DraftClaim[]) => claims.flatMap((c) => verifyClaim(c, sources, input.question) ?? []);
     let draft = await model.complete(request);
     let verified = verify(draft.claims);
-    if (draft.claims.length > 0 && verified.length === 0) {
-      draft = await model.complete(redraftRequest(request));
-      verified = verify(draft.claims);
+    if (verified.length < draft.claims.length) {
+      const second = await model.complete(redraftRequest(request));
+      const better = verify(second.claims);
+      if (better.length > verified.length) [draft, verified] = [second, better];
     }
     const { kept, unsupported } = await supportedOnly(model, question, verified, sources);
     const withheldCount = draft.claims.length - verified.length + unsupported;

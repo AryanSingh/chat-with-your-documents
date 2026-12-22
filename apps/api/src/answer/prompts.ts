@@ -21,14 +21,14 @@ const Draft = z.object({
 });
 
 /**
- * Second try after every statement failed the code check; the same checks apply to it. The failed
+ * Second try after a statement failed the code check; the same checks apply to it. The failed
  * draft is not repeated here, so that only current document text is ever sent.
  */
 export const redraftRequest = <T>(first: ModelRequest<T>): ModelRequest<T> => ({
   ...first,
   system: `${first.system}
 
-A first attempt was discarded because a quote was not an exact copy of its source, or a number in the statement was not in its quotes. Copy shorter quotes, character for character, and drop any detail you cannot quote. If the sources do not answer the question, reply {"claims":[]}.`,
+In a first attempt, a quote was not an exact copy of its source, or a number in the statement was not in its quotes. Answer the whole question again. Copy shorter quotes, character for character, and drop any detail you cannot quote. If the sources do not answer the question, reply {"claims":[]}.`,
 });
 
 export function draftRequest(question: string, sources: Source[], overview: boolean): ModelRequest<z.infer<typeof Draft>> {
@@ -43,7 +43,7 @@ Reply with JSON: {"claims":[{"text":"...","evidence":[{"source":"S1","quote":"..
 Rules:
 - Each claim is one self-contained statement that helps answer the question, in the language of the question. Put the direct answer first. Use as few claims as needed.
 - Each claim needs evidence: the source label and a quote copied character for character from that source, long enough to prove the claim by itself. For a table row, copy the cells including the names before the colons.
-- Every number and date in a claim must appear in its quotes. Do not calculate, convert, add up, count or round. If the question needs a calculation, give the figures it needs, as stated.
+- Every number and date in a claim must appear in its quotes. This includes numbers in names, addresses and references to sections or tables: leave them out, or add a second quote that contains them. Do not calculate, convert, add up, count or round. If the question needs a calculation, give the figures it needs, as stated.
 - Keep conditions, exceptions, units and time periods that change the meaning.
 - State only what the quotes say. Do not comment on the sources, for example that a unit, date or detail is missing: such a remark cannot be proven by a quote, so the whole claim would be discarded.
 - If sources disagree, give one claim for each and name the document in the claim.

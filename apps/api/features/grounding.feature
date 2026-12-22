@@ -40,6 +40,13 @@ Feature: Answers I can rely on
     Then the answer contains "The monthly rent is 1,200 EUR."
     And the model was asked to answer 2 times
 
+  Scenario: A misquote is also corrected when the rest of the answer was fine
+    Given the model claims "Either party may end the lease." quoting "Either party may end this lease"
+    And the model claims "The monthly rent is 1,200 EUR." misquoting it first and then quoting "monthly rent is 1,200 EUR"
+    When I ask "How much is the rent, and who can end the lease?"
+    Then the answer contains "Either party may end the lease."
+    And the answer contains "The monthly rent is 1,200 EUR."
+
   Scenario: A repeated misquote is withheld
     Given the model claims "Pets are allowed." quoting "pets are allowed in the flat"
     When I ask "Can I keep a dog?"

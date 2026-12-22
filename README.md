@@ -29,7 +29,7 @@ Browser ── Next.js (pages, /api proxy) ── Express API ── Postgres + 
 **Answering.**
 1. Find passages by meaning (vectors) and by exact words (full text), and merge the two rankings. A hit on part of a table brings the whole table. Small libraries skip this and are sent whole.
 2. The model replies with claims, each with quotes from the passages.
-3. Code checks that every quote is really in the passage and that every number in the claim is in its quotes. A claim that fails is withheld. If all of them fail, the model gets one more try under the same checks.
+3. Code checks that every quote is really in the passage and that every number in the claim is in its quotes. A claim that fails is withheld. If any claim fails, the model gets one more try under the same checks.
 4. A second model call sees only the claim, its quotes and the text around them, and rejects claims the evidence does not prove.
 5. Before saving, a transaction checks that every cited document is still the current version.
 

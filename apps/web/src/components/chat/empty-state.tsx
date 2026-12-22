@@ -4,7 +4,7 @@ export function EmptyState({ hasDocuments }: { hasDocuments: boolean }) {
       <div className="py-8">
         <h2 className="font-serif text-2xl font-semibold">Ask a question</h2>
         <p className="mt-2 max-w-md text-sm text-muted">
-          Each statement in an answer links to the passage it came from. If your documents don’t say,
+          Each statement in an answer links to the passage it came from. If no passage proves an answer,
           you’ll be told that.
         </p>
       </div>
