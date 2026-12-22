@@ -29,7 +29,7 @@ Browser ── Next.js (pages, /api proxy) ── Express API ── Postgres + 
 **Answering.**
 1. Find passages by meaning (vectors) and by exact words (full text), and merge the two rankings. A hit on part of a table brings the whole table. Small libraries skip this and are sent whole.
 2. The model replies with claims, each with quotes from the passages.
-3. Code checks that every quote is really in the passage and that every number in the claim is in its quotes. A claim that fails is withheld.
+3. Code checks that every quote is really in the passage and that every number in the claim is in its quotes. A claim that fails is withheld. If all of them fail, the model gets one more try under the same checks.
 4. A second model call sees only the claim, its quotes and the text around them, and rejects claims the evidence does not prove.
 5. Before saving, a transaction checks that every cited document is still the current version.
 
@@ -72,7 +72,7 @@ The browser never receives text that failed a check. It is told how many stateme
 3. **"Not found" read as "not there".** On large libraries the model sees a selection. The wording says "I couldn't find", never "there is no".
 4. **Documents that lie.** A stranger's document can state false things, and the app will quote them faithfully, with their source.
 5. **The model provider sees passages** from the documents to write answers. The sign-up page says so. Deletion here does not reach the provider's own retention or database backups.
-6. **Cost.** Each question makes two or three model calls. There are per-user limits, but no billing control.
+6. **Cost.** Each question makes two to four model calls. There are per-user limits, but no billing control.
 
 ## Tests
 
@@ -87,7 +87,27 @@ npm run eval -- apps/api/eval/sample --url http://localhost:3000   # real model,
 
 The scenarios in [`apps/api/features`](apps/api/features) were written before the code. To check that they protect something, I switched off seven safeguards one at a time (row-level security, the erase trigger, the number check and so on); each time the matching scenario failed.
 
-<!-- EVALUATION -->
+### Evaluation on documents the app had never seen
+
+Two sets of real public documents (annual reports, budgets, a lease, contracts, benefits handbooks, a 615-page chip datasheet), with questions written by an agent that was told not to read the code. Model: `claude-haiku-5-5`.
+
+| | Set 2: unseen, run once | Set 1: used to find bugs |
+|---|---|---|
+| Correct, of the answerable questions | **18 of 23** | 24 of 30 (first run: 13) |
+| "Not found" although the answer was there | 5 | 4 |
+| Wrong or incomplete answers | **0** | 2 |
+| Questions without an answer, correctly refused | **7 of 7** | 7 of 10 |
+| Right page cited, where the key names a page | 15 of 15 | 21 of 22 |
+
+Set 2 is the fair number: nothing was changed in response to it. Set 1 was run, studied and fixed against, so it only shows progress.
+
+- The script scored set 2 as 17 correct and 1 wrong. I corrected one by hand: it did not accept "80 tonnes" for the key "80" and "tonne".
+- On set 1, one of the two is a sum the app will not do, and the other gives the rule without working out the result. The three answers to unanswerable questions said that the document does not give the figure. The app cannot know that from an extract, so such statements are now rejected.
+- Four of the five misses in set 2 are table questions. That is where I would work next.
+- 53 answerable questions is a small sample. Zero wrong answers here does not mean zero in general.
+- After the set 2 run I made file reading faster. The extracted text is identical on all 18 test documents; search vectors differ very slightly (median similarity 0.998). I did not run set 2 again.
+
+A 615-page PDF takes about a minute and a half to become searchable on an 8-core server, and longer on a laptop.
 
 ## AI setup
 
