@@ -14,6 +14,8 @@ worker.start();
 const server = app.listen(config.port, () => {
   console.log(`API on port ${config.port}, answers ${config.llm ? `by ${config.llm.model}` : 'off (no model configured): showing quotes only'}`);
 });
+// Longer than the web proxy keeps idle connections, so it never reuses one we are just closing.
+server.keepAliveTimeout = 75_000;
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {

@@ -1,3 +1,4 @@
+import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { embed } from '../../src/ingest/index';
 
@@ -28,6 +29,15 @@ describe('embed', { timeout: 300_000 }, () => {
     const [last] = await embed([texts[69]!], 'passage');
     expect(all).toHaveLength(70);
     expect(cosine(all[69]!, last!)).toBeGreaterThan(0.99);
+  });
+
+  it('does not freeze the server while a large document is embedded', async () => {
+    await embed(['warm up'], 'passage');
+    const delay = monitorEventLoopDelay({ resolution: 10 });
+    delay.enable();
+    await embed(Array.from({ length: 64 }, () => 'The lessor shall repaint all common areas. '.repeat(25)), 'passage');
+    delay.disable();
+    expect(delay.max / 1e6).toBeLessThan(250);
   });
 
   it('returns nothing for nothing', async () => {

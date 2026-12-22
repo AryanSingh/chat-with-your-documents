@@ -1,35 +1,42 @@
-import { fileURLToPath } from 'node:url';
-import { env, pipeline } from '@huggingface/transformers';
+import { Worker } from 'node:worker_threads';
 import type { Embed } from './types';
 
-export const EMBEDDING_MODEL = 'Xenova/bge-small-en-v1.5';
-/** BGE models were trained to expect this in front of search queries, not passages. */
-const QUERY_PREFIX = 'Represent this sentence for searching relevant passages: ';
-const BATCH = 32;
+export type EmbedRequest = { id: number; texts: string[]; as: 'passage' | 'query' };
+export type EmbedReply = { id: number; vectors: number[][] } | { id: number; error: string };
+type Waiting = { resolve: (vectors: number[][]) => void; reject: (error: Error) => void };
 
-async function load() {
-  env.cacheDir = process.env.MODEL_CACHE_DIR ?? fileURLToPath(new URL('../../../../.models', import.meta.url));
-  return pipeline('feature-extraction', EMBEDDING_MODEL, { dtype: 'q8' });
+let worker: Worker | undefined;
+let nextId = 0;
+const waiting = new Map<number, Waiting>();
+
+/** One long-lived thread, started on first use and replaced if it dies. */
+function start(): Worker {
+  const started = new Worker(new URL('./embed-boot.mjs', import.meta.url));
+  const died = (error: Error) => {
+    if (worker !== started) return;
+    worker = undefined;
+    for (const { reject } of waiting.values()) reject(error);
+    waiting.clear();
+  };
+  started.on('message', (reply: EmbedReply) => {
+    const caller = waiting.get(reply.id);
+    waiting.delete(reply.id);
+    if (waiting.size === 0) started.unref();
+    if ('vectors' in reply) caller?.resolve(reply.vectors);
+    else caller?.reject(new Error(reply.error));
+  });
+  started.on('error', died);
+  started.on('exit', () => died(new Error('the embedding thread stopped')));
+  return started;
 }
 
-let extractor: ReturnType<typeof load> | undefined;
-
-/** Loaded once, on first use. A failed load (no network) is retried next time. */
-export const loadModel = () =>
-  (extractor ??= load().catch((error: unknown) => {
-    extractor = undefined;
-    throw error;
-  }));
-
-export const embed: Embed = async (texts, as) => {
-  if (!texts.length) return [];
-  const model = await loadModel();
-  const inputs = as === 'query' ? texts.map((t) => QUERY_PREFIX + t) : texts;
-  const vectors: number[][] = [];
-  for (let i = 0; i < inputs.length; i += BATCH) {
-    const output = await model(inputs.slice(i, i + BATCH), { pooling: 'cls', normalize: true });
-    vectors.push(...(output.tolist() as number[][]));
-    output.dispose();
-  }
-  return vectors;
+export const embed: Embed = (texts, as) => {
+  if (texts.length === 0) return Promise.resolve([]);
+  return new Promise((resolve, reject) => {
+    worker ??= start();
+    worker.ref(); // keep the process alive only while someone is waiting
+    const id = nextId++;
+    waiting.set(id, { resolve, reject });
+    worker.postMessage({ id, texts, as } satisfies EmbedRequest);
+  });
 };
